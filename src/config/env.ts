@@ -3,10 +3,18 @@ import { z } from "zod";
 
 config({ quiet: true });
 
+/** Optional keys. The feature that needs one says so when it is used. */
+const optional = z.string().transform((value) => value || undefined).optional();
+
 const schema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   CLIENT_URL: z.url().default("http://localhost:3000"),
   MONGODB_URI: z.string("is missing").min(1, "is missing"),
+  STRIPE_SECRET_KEY: optional,
+  STRIPE_WEBHOOK_SECRET: optional,
+  SUPABASE_URL: optional,
+  SUPABASE_SERVICE_ROLE_KEY: optional,
+  STORAGE_BUCKET: optional,
 });
 
 const result = schema.safeParse(process.env);

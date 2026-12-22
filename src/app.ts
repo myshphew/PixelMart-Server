@@ -3,16 +3,22 @@ import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
+import { cartRoutes } from "./modules/cart/cart.routes.js";
+import { orderRoutes } from "./modules/orders/order.routes.js";
+import { paymentWebhook } from "./modules/payments/payment.webhook.js";
 import { productRoutes } from "./modules/products/product.routes.js";
+import { reviewRoutes } from "./modules/reviews/review.routes.js";
 import { sellerApplicationRoutes } from "./modules/seller-applications/seller-application.routes.js";
+import { sellerRoutes } from "./modules/sellers/seller.routes.js";
 import { statsRoutes } from "./modules/stats/stats.routes.js";
 import { userRoutes } from "./modules/users/user.routes.js";
+import { wishlistRoutes } from "./modules/wishlist/wishlist.routes.js";
 
 export const app = express();
 
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL }));
-// The Stripe webhook will need to go above this line: it needs the raw body.
+app.use(paymentWebhook);
 app.use(express.json());
 
 app.get("/", (_req, res) => {
@@ -22,6 +28,11 @@ app.get("/", (_req, res) => {
 app.use("/api/users", userRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/sellers", sellerRoutes);
+app.use("/api/reviews", reviewRoutes);
+app.use("/api/wishlist", wishlistRoutes);
+app.use("/api/cart", cartRoutes);
+app.use("/api/orders", orderRoutes);
 app.use("/api/stats", statsRoutes);
 
 app.use(notFound);

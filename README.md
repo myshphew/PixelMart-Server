@@ -53,6 +53,26 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `GET /api/seller-applications/me` | Signed in | Own application, or `null` |
 | `GET /api/seller-applications` | Admin | Applications, with `status`, `page`, `limit` |
 | `PATCH /api/seller-applications/:userId` | Admin | Approve, or reject with a reason |
+| `GET /api/products` | Anyone | Approved products, with `search`, `category`, `seller`, `minPrice`, `maxPrice`, `rating`, `fileType`, `sort`, `page`, `limit` |
+| `GET /api/products/featured`, `/trending` | Anyone | Six products each |
+| `GET /api/products/:id` | Anyone | One approved product |
+| `GET /api/products/:id/reviews` | Anyone | Its reviews and star counts |
+| `GET /api/sellers/featured`, `/:id` | Anyone | Active sellers with their totals |
+| `GET /api/reviews/latest` | Anyone | The four newest reviews |
+| `GET /api/products/:id/buyer-state` | Buyer | Whether they saved, own or reviewed it |
+| `GET /api/wishlist` | Buyer | Saved products, newest first |
+| `PUT`, `DELETE /api/wishlist/:productId` | Buyer | Save or remove one |
+| `GET /api/cart` | Buyer | Products in the cart, and what they cost |
+| `POST /api/cart`, `DELETE /api/cart/:productId` | Buyer | Add or remove one |
+| `POST /api/orders/preview` | Buyer | What checkout would cost, for one `productId` or the cart |
+| `POST /api/orders/checkout` | Buyer | Saves a pending order and returns the payment page's address |
+| `GET /api/orders/by-session/:sessionId` | Signed in | Own order, by its payment page |
+| `POST /api/payments/webhook` | Stripe | Signed events that mark orders paid or failed |
+| `GET /api/orders/me`, `/me/:id` | Signed in | Own purchases |
+| `POST /api/orders/me/:id/items/:productId/download` | Signed in | A download link that works for 60 seconds |
+| `GET /api/reviews/eligible`, `/me` | Buyer | Products to review, and own reviews |
+| `POST /api/reviews` | Buyer | Review a product they bought, once |
+| `PATCH`, `DELETE /api/reviews/:id` | Buyer | Change or delete their own |
 | `GET /api/products/admin` | Admin | Products in every status, with `status`, `search`, `page`, `limit` |
 | `PATCH /api/products/:id/status` | Admin | Approve, archive, or reject with a reason |
 | `DELETE /api/products/:id` | Admin | Delete a product without sales |
@@ -61,7 +81,30 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 
 The only active admin can't be demoted or blocked.
 
+## Payments
+
+Stripe Checkout, in test mode. The website sends product IDs and the total the
+buyer saw. The server reloads the prices, saves a pending order and opens a
+payment page. Only Stripe's signed webhook marks an order paid, after the amount
+and currency match. The buyer returning to the website proves nothing.
+
+To try it on your computer:
+
+1. Put `STRIPE_SECRET_KEY` (starts with `sk_test_`) in `.env`.
+2. Run `stripe listen --forward-to localhost:4000/api/payments/webhook`, put the
+   `whsec_...` it prints in `STRIPE_WEBHOOK_SECRET`, and leave it running.
+3. Pay with card 4242 4242 4242 4242, any future date and any CVC.
+
+Without the keys, the server runs and checkout says it isn't available yet.
+The same goes for downloads, which need the `SUPABASE_` and `STORAGE_` keys.
+
+## Data
+
 Categories come from `npm run seed-categories`, which is safe to run again.
+
+To try the shop before there are real products, run `npm run seed-demo`. It adds
+16 demo products from 6 demo sellers, clearly named "Sample". Take them out with
+`npm run seed-demo -- --remove`. Never run it on the live site.
 
 The role and admin tests need a real database. They create temporary ones and drop them:
 `TEST_MONGODB_URI="..." npm test`. Without it, they are skipped.

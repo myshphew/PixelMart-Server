@@ -1,6 +1,9 @@
 import { MongoClient, type ObjectId } from "mongodb";
 import type { CategoryDocument } from "../modules/categories/categories.js";
+import type { OrderDocument } from "../modules/orders/order.types.js";
+import type { PaymentDocument } from "../modules/payments/payment.types.js";
 import type { ProductDocument } from "../modules/products/product.types.js";
+import type { ReviewDocument } from "../modules/reviews/review.types.js";
 import type { UserDocument } from "../modules/users/user.types.js";
 import { env } from "./env.js";
 
@@ -19,3 +22,6 @@ export const sessions = db.collection<{ userId: ObjectId }>("session");
 
 export const categories = db.collection<CategoryDocument>("categories");
 export const products = db.collection<ProductDocument>("products");
+export const orders = db.collection<OrderDocument>("orders");
+export const payments = db.collection<PaymentDocument>("payments");
+export const reviews = db.collection<ReviewDocument>("reviews");

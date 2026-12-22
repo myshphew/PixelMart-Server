@@ -31,6 +31,9 @@ export type UserDocument = {
   sellerApplication?: SellerApplication;
   /** Every seller has one. */
   sellerProfile?: { storeName: string; description: string };
+  /** Product IDs, oldest first. */
+  wishlist?: ObjectId[];
+  cart?: ObjectId[];
   /** See lockActiveAdmins. */
   adminLock?: number;
 };
