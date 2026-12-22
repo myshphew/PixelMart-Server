@@ -64,6 +64,10 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `PUT`, `DELETE /api/wishlist/:productId` | Buyer | Save or remove one |
 | `GET /api/cart` | Buyer | Products in the cart, and what they cost |
 | `POST /api/cart`, `DELETE /api/cart/:productId` | Buyer | Add or remove one |
+| `POST /api/orders/preview` | Buyer | What checkout would cost, for one `productId` or the cart |
+| `POST /api/orders/checkout` | Buyer | Saves a pending order and returns the payment page's address |
+| `GET /api/orders/by-session/:sessionId` | Signed in | Own order, by its payment page |
+| `POST /api/payments/webhook` | Stripe | Signed events that mark orders paid or failed |
 | `GET /api/orders/me`, `/me/:id` | Signed in | Own purchases |
 | `POST /api/orders/me/:id/items/:productId/download` | Signed in | A download link that works for 60 seconds |
 | `GET /api/reviews/eligible`, `/me` | Buyer | Products to review, and own reviews |
@@ -76,6 +80,25 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `GET /api/stats/admin` | Admin | Counts and charts for the admin overview |
 
 The only active admin can't be demoted or blocked.
+
+## Payments
+
+Stripe Checkout, in test mode. The website sends product IDs and the total the
+buyer saw. The server reloads the prices, saves a pending order and opens a
+payment page. Only Stripe's signed webhook marks an order paid, after the amount
+and currency match. The buyer returning to the website proves nothing.
+
+To try it on your computer:
+
+1. Put `STRIPE_SECRET_KEY` (starts with `sk_test_`) in `.env`.
+2. Run `stripe listen --forward-to localhost:4000/api/payments/webhook`, put the
+   `whsec_...` it prints in `STRIPE_WEBHOOK_SECRET`, and leave it running.
+3. Pay with card 4242 4242 4242 4242, any future date and any CVC.
+
+Without the keys, the server runs and checkout says it isn't available yet.
+The same goes for downloads, which need the `SUPABASE_` and `STORAGE_` keys.
+
+## Data
 
 Categories come from `npm run seed-categories`, which is safe to run again.
 
