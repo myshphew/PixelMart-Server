@@ -1,6 +1,8 @@
 import type { RequestHandler } from "express";
 import { getUser } from "../../middlewares/auth.js";
 import { parse } from "../../utils/validation.js";
+import { findPurchase } from "../orders/order.service.js";
+import { findOwnReviews } from "../reviews/my-review.service.js";
 import { listProductReviews } from "../reviews/review.service.js";
 import { isSaved } from "../users/saved-products.service.js";
 import {
@@ -44,5 +46,15 @@ export const getReviews: RequestHandler = async (req, res) => {
 /** GET /api/products/:id/buyer-state (buyer): what they did with this product */
 export const getBuyerState: RequestHandler = async (req, res) => {
   const { id } = parse(productParams, req.params);
-  res.json({ isInWishlist: isSaved(getUser(req), "wishlist", id) });
+  const user = getUser(req);
+  const [purchase, ownReviews] = await Promise.all([
+    findPurchase(user._id, id),
+    findOwnReviews(user._id, [id]),
+  ]);
+  res.json({
+    isInWishlist: isSaved(user, "wishlist", id),
+    /** The order they bought it in, or null. */
+    orderId: purchase?._id.toHexString() ?? null,
+    review: ownReviews.get(id.toHexString()) ?? null,
+  });
 };

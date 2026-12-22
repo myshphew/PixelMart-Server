@@ -4,6 +4,7 @@ import { orders, products } from "../../config/db.js";
 import { createDownloadUrl } from "../../config/storage.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
+import { findOwnReviews } from "../reviews/my-review.service.js";
 import type { OrderDocument } from "./order.types.js";
 import type { ListOrdersQuery } from "./order.validation.js";
 
@@ -39,7 +40,11 @@ export async function getOrder(buyerId: ObjectId, id: ObjectId) {
 }
 
 /** Listed one by one: commission and the seller's share aren't the buyer's business. */
-export function toDetails(order: OrderDocument) {
+export async function toDetails(order: OrderDocument) {
+  const ownReviews = await findOwnReviews(
+    order.buyerId,
+    order.items.map(({ productId }) => productId),
+  );
   return {
     id: order._id.toHexString(),
     items: order.items.map((item) => ({
@@ -51,6 +56,7 @@ export function toDetails(order: OrderDocument) {
       sellerName: item.sellerName,
       regularPrice: item.regularPrice,
       price: item.price,
+      review: ownReviews.get(item.productId.toHexString()) ?? null,
     })),
     subtotal: order.subtotal,
     discount: order.discount,

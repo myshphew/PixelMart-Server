@@ -64,6 +64,9 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `PUT`, `DELETE /api/wishlist/:productId` | Buyer | Save or remove one |
 | `GET /api/orders/me`, `/me/:id` | Signed in | Own purchases |
 | `POST /api/orders/me/:id/items/:productId/download` | Signed in | A download link that works for 60 seconds |
+| `GET /api/reviews/eligible`, `/me` | Buyer | Products to review, and own reviews |
+| `POST /api/reviews` | Buyer | Review a product they bought, once |
+| `PATCH`, `DELETE /api/reviews/:id` | Buyer | Change or delete their own |
 | `GET /api/products/admin` | Admin | Products in every status, with `status`, `search`, `page`, `limit` |
 | `PATCH /api/products/:id/status` | Admin | Approve, archive, or reject with a reason |
 | `DELETE /api/products/:id` | Admin | Delete a product without sales |
