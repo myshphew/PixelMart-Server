@@ -1,16 +1,28 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserDocument } from "../src/modules/users/user.types.js";
+import { addOrder } from "./addOrder.js";
 import { addProduct, fonts } from "./addProduct.js";
 import { addUser, call } from "./asUser.js";
-import { categories, dropTestDb, products, testUri, users } from "./testDb.js";
+import {
+  categories,
+  dropTestDb,
+  orders,
+  products,
+  testUri,
+  users,
+} from "./testDb.js";
 
 vi.mock("../src/config/db.js", () => import("./testDb.js"));
+vi.mock("../src/config/storage.js", () => ({
+  createDownloadUrl: async (key: string, name: string) =>
+    `https://files.test/${key}?as=${name}`,
+}));
 
 describe.skipIf(!testUri)("buyer routes", () => {
   let buyer: UserDocument;
 
   beforeEach(async () => {
-    await Promise.all([users, products, categories].map((c) => c.deleteMany({})));
+    await Promise.all([users, products, categories, orders].map((c) => c.deleteMany({})));
     await categories.insertOne(fonts);
     buyer = await addUser();
   });
@@ -48,6 +60,57 @@ describe.skipIf(!testUri)("buyer routes", () => {
       for (const role of ["seller", "admin"] as const) {
         expect((await call(await addUser({ role }), "get", "/wishlist")).status).toBe(403);
       }
+    });
+  });
+
+  describe("purchases", () => {
+    it("lists only the user's own orders, newest first", async () => {
+      const product = await addProduct({ status: "approved" });
+      const old = await addOrder(buyer, [product], { createdAt: new Date(0) });
+      const recent = await addOrder(buyer, [product], { paymentStatus: "pending" });
+      await addOrder(await addUser(), [product]);
+      const { body } = await call(buyer, "get", "/orders/me");
+      expect(body.total).toBe(2);
+      expect(body.items.map((o: { id: string }) => o.id)).toEqual(
+        [recent, old].map(({ _id }) => _id.toHexString()),
+      );
+    });
+
+    it("hides someone else's order, and commission from everyone", async () => {
+      const order = await addOrder(buyer, [await addProduct()]);
+      const path = `/orders/me/${order._id}`;
+      const mine = await call(buyer, "get", path);
+      expect(mine.body).toMatchObject({ total: 3200, transactionId: "pi_test" });
+      expect(mine.text).not.toMatch(/commission|sellerNet|fileKey/);
+      expect((await call(await addUser(), "get", path)).status).toBe(404);
+    });
+
+    it("gives paid buyers a link and records it, in any product status", async () => {
+      const product = await addProduct({ status: "archived" });
+      const order = await addOrder(buyer, [await addProduct(), product]);
+      const path = `/orders/me/${order._id}/items/${product._id}/download`;
+      const res = await call(buyer, "post", path);
+      expect(res.body.url).toContain("secret/key.zip");
+      const saved = await orders.findOne({ _id: order._id });
+      expect(saved?.items.map(({ downloads }) => downloads.length)).toEqual([0, 1]);
+
+      // Still theirs after becoming a seller.
+      await users.updateOne({ _id: buyer._id }, { $set: { role: "seller" } });
+      expect((await call(buyer, "post", path)).status).toBe(200);
+    });
+
+    it("refuses a download that isn't paid for, isn't theirs or isn't in the order", async () => {
+      const product = await addProduct();
+      const paid = await addOrder(buyer, [product]);
+      const download = (user: UserDocument, orderId: unknown, productId: unknown) =>
+        call(user, "post", `/orders/me/${orderId}/items/${productId}/download`);
+      for (const paymentStatus of ["pending", "failed"] as const) {
+        const unpaid = await addOrder(buyer, [product], { paymentStatus });
+        expect((await download(buyer, unpaid._id, product._id)).status).toBe(404);
+      }
+      const other = await addProduct();
+      expect((await download(buyer, paid._id, other._id)).status).toBe(404);
+      expect((await download(await addUser(), paid._id, product._id)).status).toBe(404);
     });
   });
 });
