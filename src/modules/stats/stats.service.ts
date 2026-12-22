@@ -45,6 +45,16 @@ export async function getAdminStats() {
   };
 }
 
+/** Counts only, as anyone can read them. */
+export async function getPublicStats() {
+  const [approvedProducts, sellers, buyers] = await Promise.all([
+    products.countDocuments({ status: "approved" }),
+    users.countDocuments({ role: "seller", status: "active" }),
+    users.countDocuments({ role: "buyer", status: "active" }),
+  ]);
+  return { products: approvedProducts, sellers, buyers };
+}
+
 type Count = { _id: string; count: number };
 
 const countBy = (_id: string | object) => ({
