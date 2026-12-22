@@ -6,6 +6,7 @@ import { addUser, call } from "./asUser.js";
 import { categories, dropTestDb, products, testUri, users } from "./testDb.js";
 
 vi.mock("../src/config/db.js", () => import("./testDb.js"));
+vi.mock("../src/config/supabase.js", () => ({ storage: null }));
 
 const load = ({ _id }: ProductDocument) => products.findOne({ _id });
 
@@ -25,7 +26,10 @@ describe.skipIf(!testUri)("admin", () => {
   afterAll(dropTestDb);
 
   const setStatus = (product: ProductDocument, body: object) =>
-    call(admin, "patch", `/products/${product._id}/status`, body);
+    call(admin, "patch", `/products/${product._id}/status`, {
+      submittedAt: product.submittedAt,
+      ...body,
+    });
 
   it("keeps everyone else out", async () => {
     const product = await addProduct();
@@ -37,7 +41,9 @@ describe.skipIf(!testUri)("admin", () => {
         call(user, "delete", `/products/${product._id}`),
         call(user, "get", "/stats/admin"),
       ]);
-      expect(results.map((res) => res.status)).toEqual(Array(4).fill(403));
+      // Sellers may delete, but another seller's product looks missing.
+      const onDelete = role === "seller" ? 404 : 403;
+      expect(results.map((res) => res.status)).toEqual([403, 403, onDelete, 403]);
     }
     expect((await load(product))?.status).toBe("pending");
   });
@@ -70,6 +76,14 @@ describe.skipIf(!testUri)("admin", () => {
     expect((await load(product))?.rejectionReason).toBe("Blurry images");
     await setStatus(product, { status: "approved" });
     expect((await load(product))?.rejectionReason).toBeNull();
+  });
+
+  it("doesn't approve a version the admin hasn't seen", async () => {
+    const product = await addProduct();
+    const submittedAt = new Date(product.submittedAt.getTime() - 1000);
+    const res = await setStatus(product, { status: "approved", submittedAt });
+    expect(res.status).toBe(409);
+    expect((await load(product))?.status).toBe("pending");
   });
 
   it("deletes only products without sales", async () => {

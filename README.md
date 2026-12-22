@@ -74,11 +74,13 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `POST /api/reviews` | Buyer | Review a product they bought, once |
 | `PATCH`, `DELETE /api/reviews/:id` | Buyer | Change or delete their own |
 | `POST /api/products` | Seller | Add a product, which then waits for approval |
+| `GET /api/products/mine`, `/mine/:id` | Seller | Their own products in every status |
+| `PATCH /api/products/:id` | Seller | Edit a product. Most changes need a new review |
+| `DELETE /api/products/:id` | Admin, seller | Delete an unsold product. A seller's sold product is archived |
 | `POST /api/uploads/image` | Seller | JPG, PNG or WebP up to 4 MB, kept in the public bucket |
 | `POST /api/uploads/product-file` | Seller | An address the browser sends the product file to |
 | `GET /api/products/admin` | Admin | Products in every status, with `status`, `search`, `page`, `limit` |
 | `PATCH /api/products/:id/status` | Admin | Approve, archive, or reject with a reason |
-| `DELETE /api/products/:id` | Admin | Delete a product without sales |
 | `GET /api/stats/public` | Anyone | Totals for the About page: approved products, active sellers and buyers |
 | `GET /api/stats/admin` | Admin | Counts and charts for the admin overview |
 

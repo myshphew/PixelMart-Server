@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  requireRole,
   verifyAdmin,
   verifyBuyer,
   verifySeller,
@@ -7,6 +8,9 @@ import {
 } from "../../middlewares/auth.js";
 import {
   getAdminProducts,
+  getMyProduct,
+  getMyProducts,
+  patchProduct,
   patchProductStatus,
   postProduct,
   removeProduct,
@@ -27,10 +31,18 @@ productRoutes.post("/", verifyToken, verifySeller, postProduct);
 productRoutes.get("/featured", getFeatured);
 productRoutes.get("/trending", getTrending);
 
-// Above /:id, which would take "admin" for an ID.
+// Above /:id, which would take "admin" or "mine" for an ID.
 productRoutes.get("/admin", verifyToken, verifyAdmin, getAdminProducts);
 productRoutes.patch("/:id/status", verifyToken, verifyAdmin, patchProductStatus);
-productRoutes.delete("/:id", verifyToken, verifyAdmin, removeProduct);
+productRoutes.get("/mine", verifyToken, verifySeller, getMyProducts);
+productRoutes.get("/mine/:id", verifyToken, verifySeller, getMyProduct);
+productRoutes.patch("/:id", verifyToken, verifySeller, patchProduct);
+productRoutes.delete(
+  "/:id",
+  verifyToken,
+  requireRole("admin", "seller"),
+  removeProduct,
+);
 
 productRoutes.get("/:id", getProduct);
 productRoutes.get("/:id/reviews", getReviews);

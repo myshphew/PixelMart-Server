@@ -37,8 +37,14 @@ export const listAdminProductsQuery = z.object({
 });
 export type ListAdminProductsQuery = z.infer<typeof listAdminProductsQuery>;
 
+export const listSellerProductsQuery = listAdminProductsQuery;
+
 export const productStatusBody = z.discriminatedUnion("status", [
-  z.object({ status: z.literal("approved") }),
+  z.object({
+    status: z.literal("approved"),
+    /** The version the admin looked at. */
+    submittedAt: z.iso.datetime().transform((date) => new Date(date)),
+  }),
   z.object({ status: z.literal("archived") }),
   z.object({
     status: z.literal("rejected"),
@@ -81,29 +87,36 @@ const cents = z
   .max(1_000_000, "Use $10,000 or less.");
 
 /** The client's product-schema.ts has the same rules. */
-export const productBody = z
-  .object({
-    name: text(3, 100),
-    category: z.string("Choose a category."),
-    shortDescription: text(10, 160),
-    description: text(30, 5000),
-    tags: words,
-    software: words,
-    thumbnail: image,
-    previewImages: z
-      .array(image)
-      .min(1, "Add at least one preview image.")
-      .max(6, "Use 6 images or fewer."),
-    uploadId: z.string("Upload the file.").regex(UPLOAD_ID, "Upload the file."),
-    regularPrice: cents,
-    discountPrice: cents.nullable(),
-  })
-  .refine(
-    ({ regularPrice, discountPrice }) =>
-      discountPrice === null || discountPrice < regularPrice,
-    {
-      path: ["discountPrice"],
-      message: "Use a price lower than the regular price.",
-    },
-  );
+const productFields = z.object({
+  name: text(3, 100),
+  category: z.string("Choose a category."),
+  shortDescription: text(10, 160),
+  description: text(30, 5000),
+  tags: words,
+  software: words,
+  thumbnail: image,
+  previewImages: z
+    .array(image)
+    .min(1, "Add at least one preview image.")
+    .max(6, "Use 6 images or fewer."),
+  uploadId: z.string("Upload the file.").regex(UPLOAD_ID, "Upload the file."),
+  regularPrice: cents,
+  discountPrice: cents.nullable(),
+});
+
+type Prices = { regularPrice: number; discountPrice: number | null };
+const isDiscountLower = ({ regularPrice, discountPrice }: Prices) =>
+  discountPrice === null || discountPrice < regularPrice;
+const discountError = {
+  path: ["discountPrice"],
+  message: "Use a price lower than the regular price.",
+};
+
+export const productBody = productFields.refine(isDiscountLower, discountError);
 export type ProductInput = z.infer<typeof productBody>;
+
+/** Without an uploadId, the product keeps its file. */
+export const productUpdateBody = productFields
+  .partial({ uploadId: true })
+  .refine(isDiscountLower, discountError);
+export type ProductUpdate = z.infer<typeof productUpdateBody>;

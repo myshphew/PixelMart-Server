@@ -24,6 +24,11 @@ export type ProductDocument = {
   fileType: string;
   /** Bytes. */
   fileSize: number;
+  /**
+   * The approved file, while a new one waits for review. Buyers download this
+   * one, so they never get a file nobody has checked.
+   */
+  releasedFile?: { fileKey: string; fileType: string } | null;
   regularPrice: number;
   discountPrice: number | null;
   /** The discount price if set, otherwise the regular price. */

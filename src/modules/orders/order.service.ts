@@ -92,10 +92,8 @@ export async function downloadItem(
   const product = await products.findOne({ _id: productId });
   if (!product) throw new ApiError(404, "This file is no longer available");
 
-  const url = await createDownloadUrl(
-    product.fileKey,
-    `${product.name}.${product.fileType}`,
-  );
+  const { fileKey, fileType } = product.releasedFile ?? product;
+  const url = await createDownloadUrl(fileKey, `${product.name}.${fileType}`);
   await orders.updateOne(filter, {
     $push: {
       "items.$.downloads": { $each: [new Date()], $slice: -MAX_DOWNLOAD_HISTORY },

@@ -1,5 +1,6 @@
 import type { Filter, ObjectId } from "mongodb";
-import { categories, products } from "../../config/db.js";
+import { categories, orders, products } from "../../config/db.js";
+import { deleteFile } from "../../config/storage.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { escapeRegex } from "../../utils/escapeRegex.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
@@ -69,35 +70,68 @@ const allowedFrom: Record<StatusChange["status"], ProductStatus[]> = {
 };
 
 export async function changeProductStatus(id: ObjectId, change: StatusChange) {
-  // The current status is part of the update, so two admins can't clash.
-  const { matchedCount } = await products.updateOne(
-    { _id: id, status: { $in: allowedFrom[change.status] } },
+  const isApproval = change.status === "approved";
+  // The conditions are part of the update, so two admins can't clash, and a
+  // seller can't slip in a change while an admin is reading.
+  const before = await products.findOneAndUpdate(
+    {
+      _id: id,
+      status: { $in: allowedFrom[change.status] },
+      ...(isApproval && { submittedAt: change.submittedAt }),
+    },
     {
       $set: {
         status: change.status,
         rejectionReason: change.status === "rejected" ? change.reason : null,
       },
+      // Buyers get the new file from now on.
+      ...(isApproval && { $unset: { releasedFile: "" } }),
     },
   );
-  if (matchedCount) return { id: id.toHexString(), status: change.status };
+  if (before) {
+    if (isApproval && before.releasedFile) {
+      await deleteFile(before.releasedFile.fileKey);
+    }
+    return { id: id.toHexString(), status: change.status };
+  }
 
   const product = await products.findOne({ _id: id });
   if (!product) throw new ApiError(404, "Product not found");
+  if (allowedFrom[change.status].includes(product.status)) {
+    throw new ApiError(
+      409,
+      "The seller changed this product after you opened it. Close it and look again.",
+    );
+  }
   throw new ApiError(
     409,
     `This product is ${product.status}, so it can’t be ${change.status}`,
   );
 }
 
-/** TODO: also delete the stored file once uploads exist. */
-export async function deleteProduct(id: ObjectId) {
-  const { deletedCount } = await products.deleteOne({ _id: id, totalSales: 0 });
-  if (deletedCount) return;
+/** Deletes a product and its file. False if anyone bought it or is paying now. */
+export async function deleteUnsoldProduct(product: ProductDocument) {
+  const { _id } = product;
+  const order = await orders.findOne({
+    "items.productId": _id,
+    paymentStatus: { $in: ["pending", "paid"] },
+  });
+  if (order) return false;
 
+  const { deletedCount } = await products.deleteOne({ _id, totalSales: 0 });
+  if (!deletedCount) return false;
+
+  await deleteFile(product.fileKey);
+  if (product.releasedFile) await deleteFile(product.releasedFile.fileKey);
+  return true;
+}
+
+export async function deleteProduct(id: ObjectId) {
   const product = await products.findOne({ _id: id });
   if (!product) throw new ApiError(404, "Product not found");
+  if (await deleteUnsoldProduct(product)) return;
   throw new ApiError(
     409,
-    "This product has sales, so it can only be archived. Buyers still need their download.",
+    "This product has sales or an open payment, so it can only be archived. Buyers still need their download.",
   );
 }

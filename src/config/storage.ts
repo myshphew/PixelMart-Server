@@ -28,6 +28,14 @@ export async function getFileSize(fileKey: string) {
   return info?.data?.size ?? null;
 }
 
+/** Only frees up space, so a failure is logged and not shown. */
+export async function deleteFile(fileKey: string) {
+  const result = await bucket?.remove([fileKey]);
+  if (result?.error) {
+    console.error(`Could not delete ${fileKey}:`, result.error.message);
+  }
+}
+
 /** A link that downloads the file and stops working after a minute. */
 export async function createDownloadUrl(fileKey: string, fileName: string) {
   if (!bucket) {
