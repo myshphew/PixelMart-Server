@@ -8,6 +8,7 @@ import { orderRoutes } from "./modules/orders/order.routes.js";
 import { paymentWebhook } from "./modules/payments/payment.webhook.js";
 import { productRoutes } from "./modules/products/product.routes.js";
 import { reviewRoutes } from "./modules/reviews/review.routes.js";
+import { salesRoutes } from "./modules/sales/sales.routes.js";
 import { sellerApplicationRoutes } from "./modules/seller-applications/seller-application.routes.js";
 import { sellerRoutes } from "./modules/sellers/seller.routes.js";
 import { statsRoutes } from "./modules/stats/stats.routes.js";
@@ -34,6 +35,7 @@ app.use("/api/reviews", reviewRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/sales", salesRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/stats", statsRoutes);
 
