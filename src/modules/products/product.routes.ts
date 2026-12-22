@@ -5,10 +5,24 @@ import {
   patchProductStatus,
   removeProduct,
 } from "./product.controller.js";
+import {
+  getFeatured,
+  getProduct,
+  getProducts,
+  getReviews,
+  getTrending,
+} from "./shop.controller.js";
 
 export const productRoutes = Router();
 
-// Each route has its own checks, as the public ones will need none.
+productRoutes.get("/", getProducts);
+productRoutes.get("/featured", getFeatured);
+productRoutes.get("/trending", getTrending);
+
+// Above /:id, which would take "admin" for an ID.
 productRoutes.get("/admin", verifyToken, verifyAdmin, getAdminProducts);
 productRoutes.patch("/:id/status", verifyToken, verifyAdmin, patchProductStatus);
 productRoutes.delete("/:id", verifyToken, verifyAdmin, removeProduct);
+
+productRoutes.get("/:id", getProduct);
+productRoutes.get("/:id/reviews", getReviews);

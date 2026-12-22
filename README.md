@@ -53,6 +53,12 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `GET /api/seller-applications/me` | Signed in | Own application, or `null` |
 | `GET /api/seller-applications` | Admin | Applications, with `status`, `page`, `limit` |
 | `PATCH /api/seller-applications/:userId` | Admin | Approve, or reject with a reason |
+| `GET /api/products` | Anyone | Approved products, with `search`, `category`, `seller`, `minPrice`, `maxPrice`, `rating`, `fileType`, `sort`, `page`, `limit` |
+| `GET /api/products/featured`, `/trending` | Anyone | Six products each |
+| `GET /api/products/:id` | Anyone | One approved product |
+| `GET /api/products/:id/reviews` | Anyone | Its reviews and star counts |
+| `GET /api/sellers/featured`, `/:id` | Anyone | Active sellers with their totals |
+| `GET /api/reviews/latest` | Anyone | The four newest reviews |
 | `GET /api/products/admin` | Admin | Products in every status, with `status`, `search`, `page`, `limit` |
 | `PATCH /api/products/:id/status` | Admin | Approve, archive, or reject with a reason |
 | `DELETE /api/products/:id` | Admin | Delete a product without sales |
@@ -62,6 +68,10 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 The only active admin can't be demoted or blocked.
 
 Categories come from `npm run seed-categories`, which is safe to run again.
+
+To try the shop before there are real products, run `npm run seed-demo`. It adds
+16 demo products from 6 demo sellers, clearly named "Sample". Take them out with
+`npm run seed-demo -- --remove`. Never run it on the live site.
 
 The role and admin tests need a real database. They create temporary ones and drop them:
 `TEST_MONGODB_URI="..." npm test`. Without it, they are skipped.

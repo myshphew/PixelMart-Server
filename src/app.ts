@@ -4,7 +4,9 @@ import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import { productRoutes } from "./modules/products/product.routes.js";
+import { reviewRoutes } from "./modules/reviews/review.routes.js";
 import { sellerApplicationRoutes } from "./modules/seller-applications/seller-application.routes.js";
+import { sellerRoutes } from "./modules/sellers/seller.routes.js";
 import { statsRoutes } from "./modules/stats/stats.routes.js";
 import { userRoutes } from "./modules/users/user.routes.js";
 
@@ -22,6 +24,8 @@ app.get("/", (_req, res) => {
 app.use("/api/users", userRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/sellers", sellerRoutes);
+app.use("/api/reviews", reviewRoutes);
 app.use("/api/stats", statsRoutes);
 
 app.use(notFound);
