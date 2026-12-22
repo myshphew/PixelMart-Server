@@ -17,7 +17,7 @@ type Month = {
 };
 
 /** One result per month with sales, newest first. */
-const findMonths = (sellerId: ObjectId) =>
+export const findMonths = (sellerId: ObjectId) =>
   orders
     .aggregate<Month>([
       ...salesOf(sellerId),
@@ -34,6 +34,13 @@ const findMonths = (sellerId: ObjectId) =>
     ])
     .toArray();
 
+/** The last 12 months, oldest first. Months without sales are 0, not missing. */
+export const recentMonths = (found: Month[]) =>
+  lastMonths(MONTHS).map((month) => {
+    const totals = found.find(({ _id }) => _id === month);
+    return { month, sales: totals?.sales ?? 0, net: totals?.net ?? 0 };
+  });
+
 export async function getEarnings(sellerId: ObjectId) {
   const found = await findMonths(sellerId);
   const sum = (key: "gross" | "commission" | "net") =>
@@ -43,11 +50,7 @@ export async function getEarnings(sellerId: ObjectId) {
     gross: sum("gross"),
     commission: sum("commission"),
     net: sum("net"),
-    // Months without sales are 0, not missing.
-    monthlyNet: lastMonths(MONTHS).map((month) => ({
-      month,
-      net: found.find(({ _id }) => _id === month)?.net ?? 0,
-    })),
+    monthlyNet: recentMonths(found).map(({ month, net }) => ({ month, net })),
   };
 }
 
