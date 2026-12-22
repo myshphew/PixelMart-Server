@@ -26,6 +26,14 @@ export async function addUser(changes: Partial<UserDocument> = {}) {
   return user;
 }
 
+export const tokenFor = (user: UserDocument) =>
+  new SignJWT({ sub: user._id.toHexString() })
+    .setProtectedHeader({ alg: "EdDSA", kid: "k1" })
+    .setIssuer(CLIENT)
+    .setAudience(CLIENT)
+    .setExpirationTime("5m")
+    .sign(keys.privateKey);
+
 /** Calls the API as this user. */
 export async function call(
   user: UserDocument,
@@ -33,12 +41,7 @@ export async function call(
   path: string,
   body?: object,
 ) {
-  const token = await new SignJWT({ sub: user._id.toHexString() })
-    .setProtectedHeader({ alg: "EdDSA", kid: "k1" })
-    .setIssuer(CLIENT)
-    .setAudience(CLIENT)
-    .setExpirationTime("5m")
-    .sign(keys.privateKey);
+  const token = await tokenFor(user);
   return request(app)
     [method](`/api${path}`)
     .auth(token, { type: "bearer" })
