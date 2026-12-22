@@ -1,65 +1,11 @@
-import { randomBytes } from "node:crypto";
-import { exportJWK, generateKeyPair, SignJWT } from "jose";
-import { MongoClient, ObjectId } from "mongodb";
-import request from "supertest";
+import { ObjectId } from "mongodb";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserDocument } from "../src/modules/users/user.types.js";
+import { addUser, call } from "./asUser.js";
+import { dropTestDb, sessions, testUri, users } from "./testDb.js";
 
-/**
- * These rules depend on real MongoDB transactions, so they need a database:
- * TEST_MONGODB_URI=... npm test
- * They use a new, randomly named database and drop it afterwards.
- */
-const uri = process.env.TEST_MONGODB_URI;
-const client = new MongoClient(uri ?? "mongodb://unused.test");
-const db = client.db(`pixelmart_test_${randomBytes(4).toString("hex")}`);
-const users = db.collection<UserDocument>("users");
-const sessions = db.collection<{ userId: ObjectId }>("session");
-
-vi.mock("../src/config/db.js", () => ({
-  get mongoClient() { return client; },
-  get users() { return users; },
-  get sessions() { return sessions; },
-}));
-const { app } = await import("../src/app.js");
-
-const CLIENT = "http://client.test";
-const keys = await generateKeyPair("EdDSA");
-const jwk = { ...(await exportJWK(keys.publicKey)), kid: "k1", alg: "EdDSA" };
-vi.stubGlobal("fetch", async () => Response.json({ keys: [jwk] }));
-
-async function addUser(changes: Partial<UserDocument> = {}) {
-  const _id = new ObjectId();
-  const user: UserDocument = {
-    _id,
-    name: "Test",
-    email: `${_id.toHexString()}@example.com`,
-    role: "buyer",
-    status: "active",
-    createdAt: new Date(),
-    ...changes,
-  };
-  await users.insertOne(user);
-  return user;
-}
-
-async function call(
-  user: UserDocument,
-  method: "get" | "post" | "patch",
-  path: string,
-  body?: object,
-) {
-  const token = await new SignJWT({ sub: user._id.toHexString() })
-    .setProtectedHeader({ alg: "EdDSA", kid: "k1" })
-    .setIssuer(CLIENT)
-    .setAudience(CLIENT)
-    .setExpirationTime("5m")
-    .sign(keys.privateKey);
-  return request(app)
-    [method](`/api${path}`)
-    .auth(token, { type: "bearer" })
-    .send(body);
-}
+// These rules depend on real MongoDB transactions, so they need a database.
+vi.mock("../src/config/db.js", () => import("./testDb.js"));
 
 const load = (user: UserDocument) => users.findOne({ _id: user._id });
 
@@ -72,7 +18,7 @@ const form = {
   acceptTerms: true,
 };
 
-describe.skipIf(!uri)("roles", () => {
+describe.skipIf(!testUri)("roles", () => {
   let admin: UserDocument;
   let buyer: UserDocument;
 
@@ -83,10 +29,7 @@ describe.skipIf(!uri)("roles", () => {
     buyer = await addUser({ name: "Buyer (one)" });
   });
 
-  afterAll(async () => {
-    await db.dropDatabase();
-    await client.close();
-  });
+  afterAll(dropTestDb);
 
   const apply = (changes = {}) =>
     call(buyer, "post", "/seller-applications", { ...form, ...changes });

@@ -12,5 +12,24 @@ export const listUsersQuery = z.object({
 });
 export type ListUsersQuery = z.infer<typeof listUsersQuery>;
 
+/** Email, role and status can't be changed here. */
+export const profileBody = z.object({
+  name: z
+    .string("Enter your name.")
+    .trim()
+    .min(1, "Enter your name.")
+    .max(60, "Use 60 characters or fewer."),
+  image: z.union(
+    [z.literal(""), z.url({ protocol: /^https$/ }).max(500)],
+    "Enter a full link that starts with https://",
+  ),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(\+?[\d\s()-]{7,20})?$/, "Enter a valid phone number."),
+  bio: z.string().trim().max(300, "Use 300 characters or fewer."),
+});
+export type ProfileInput = z.infer<typeof profileBody>;
+
 export const roleBody = z.object({ role: z.enum(ROLES) });
 export const statusBody = z.object({ status: z.enum(STATUSES) });

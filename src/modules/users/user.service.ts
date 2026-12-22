@@ -4,7 +4,39 @@ import { ApiError } from "../../utils/ApiError.js";
 import { escapeRegex } from "../../utils/escapeRegex.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
 import type { Role, Status, UserDocument } from "./user.types.js";
-import type { ListUsersQuery } from "./user.validation.js";
+import type { ListUsersQuery, ProfileInput } from "./user.validation.js";
+
+/** What people see of their own account. Listed, so new fields can't leak. */
+export function toProfile(user: UserDocument) {
+  const { _id, name, email, image, phone, bio, role, status } = user;
+  return {
+    id: _id.toHexString(),
+    name,
+    email,
+    image: image ?? null,
+    phone: phone ?? null,
+    bio: bio ?? null,
+    role,
+    status,
+  };
+}
+
+export async function updateProfile(id: ObjectId, input: ProfileInput) {
+  const user = await users.findOneAndUpdate(
+    { _id: id },
+    {
+      $set: {
+        name: input.name,
+        image: input.image || null,
+        phone: input.phone || null,
+        bio: input.bio || null,
+      },
+    },
+    { returnDocument: "after" },
+  );
+  if (!user) throw new ApiError(404, "User not found");
+  return toProfile(user);
+}
 
 /** One row of the admin's user table. */
 function toRow(user: UserDocument) {
