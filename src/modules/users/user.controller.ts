@@ -1,9 +1,16 @@
 import type { RequestHandler } from "express";
 import { getUser } from "../../middlewares/auth.js";
 import { parse } from "../../utils/validation.js";
-import { changeRole, changeStatus, listUsers } from "./user.service.js";
+import {
+  changeRole,
+  changeStatus,
+  listUsers,
+  toProfile,
+  updateProfile,
+} from "./user.service.js";
 import {
   listUsersQuery,
+  profileBody,
   roleBody,
   statusBody,
   userParams,
@@ -11,19 +18,13 @@ import {
 
 /** GET /api/users/me */
 export const getMe: RequestHandler = (req, res) => {
-  const { _id, name, email, image, phone, bio, role, status } = getUser(req);
+  res.json(toProfile(getUser(req)));
+};
 
-  // Fields are listed one by one, so new private ones can't leak out.
-  res.json({
-    id: _id.toHexString(),
-    name,
-    email,
-    image: image ?? null,
-    phone: phone ?? null,
-    bio: bio ?? null,
-    role,
-    status,
-  });
+/** PATCH /api/users/me */
+export const patchMe: RequestHandler = async (req, res) => {
+  const input = parse(profileBody, req.body);
+  res.json(await updateProfile(getUser(req)._id, input));
 };
 
 /** GET /api/users (admin) */

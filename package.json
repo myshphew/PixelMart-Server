@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc",
     "test": "vitest run",
-    "make-admin": "tsx src/scripts/make-admin.ts"
+    "make-admin": "tsx src/scripts/make-admin.ts",
+    "seed-categories": "tsx src/scripts/seed-categories.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

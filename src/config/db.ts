@@ -1,4 +1,6 @@
 import { MongoClient, type ObjectId } from "mongodb";
+import type { CategoryDocument } from "../modules/categories/categories.js";
+import type { ProductDocument } from "../modules/products/product.types.js";
 import type { UserDocument } from "../modules/users/user.types.js";
 import { env } from "./env.js";
 
@@ -14,3 +16,6 @@ export const users = db.collection<UserDocument>("users");
 
 /** Better Auth's login sessions. Deleting one signs that device out. */
 export const sessions = db.collection<{ userId: ObjectId }>("session");
+
+export const categories = db.collection<CategoryDocument>("categories");
+export const products = db.collection<ProductDocument>("products");

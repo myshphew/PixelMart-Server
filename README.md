@@ -45,6 +45,7 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | Route | Who | What it does |
 |---|---|---|
 | `GET /api/users/me` | Signed in | Own profile |
+| `PATCH /api/users/me` | Signed in | Edit name, photo, phone and bio |
 | `GET /api/users` | Admin | Users, with `search`, `role`, `status`, `page`, `limit` |
 | `PATCH /api/users/:id/role` | Admin | Change role |
 | `PATCH /api/users/:id/status` | Admin | Block (also signs them out) or unblock |
@@ -52,8 +53,14 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `GET /api/seller-applications/me` | Signed in | Own application, or `null` |
 | `GET /api/seller-applications` | Admin | Applications, with `status`, `page`, `limit` |
 | `PATCH /api/seller-applications/:userId` | Admin | Approve, or reject with a reason |
+| `GET /api/products/admin` | Admin | Products in every status, with `status`, `search`, `page`, `limit` |
+| `PATCH /api/products/:id/status` | Admin | Approve, archive, or reject with a reason |
+| `DELETE /api/products/:id` | Admin | Delete a product without sales |
+| `GET /api/stats/admin` | Admin | Counts and charts for the admin overview |
 
 The only active admin can't be demoted or blocked.
 
-The role tests need a real database. They create a temporary one and drop it:
+Categories come from `npm run seed-categories`, which is safe to run again.
+
+The role and admin tests need a real database. They create temporary ones and drop them:
 `TEST_MONGODB_URI="..." npm test`. Without it, they are skipped.
