@@ -14,5 +14,6 @@ export type PaymentDocument = {
   status: "paid";
   /** When we checked and accepted it. */
   validatedAt: Date;
-  details: { eventId: string; sessionId: string };
+  /** eventId is null when we asked Stripe, instead of Stripe telling us. */
+  details: { eventId: string | null; sessionId: string };
 };

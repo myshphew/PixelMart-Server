@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.js";
 import { createIndexes } from "../src/config/indexes.js";
+import { syncOrders } from "../src/modules/payments/payment.service.js";
 import type { ProductDocument } from "../src/modules/products/product.types.js";
 import type { UserDocument } from "../src/modules/users/user.types.js";
 import { addOrder } from "./addOrder.js";
@@ -44,7 +45,7 @@ describe.skipIf(!testUri)("checkout", () => {
       return { id: `cs_test_${count}`, url: `https://pay.test/${count}` };
     });
     sessions.expire.mockReset().mockResolvedValue({});
-    sessions.retrieve.mockReset();
+    sessions.retrieve.mockReset().mockResolvedValue({ status: "open" });
   });
 
   afterAll(dropTestDb);
@@ -158,6 +159,62 @@ describe.skipIf(!testUri)("checkout", () => {
     // An "expired" event that arrives late changes nothing.
     await send(await event("expired"));
     expect((await orders.findOne({}))?.paymentStatus).toBe("paid");
+  });
+
+  describe("when Stripe's message never arrives", () => {
+    const answer = async (status: string, changes: object = {}) =>
+      sessions.retrieve.mockResolvedValue({
+        ...(await event("completed", changes)).data.object,
+        status,
+      });
+
+    it("asks Stripe when the buyer opens their order or purchases", async () => {
+      for (const getPath of [
+        () => "/orders/by-session/cs_test_1",
+        () => "/orders/me",
+        (id: string) => `/orders/me/${id}`,
+      ]) {
+        await Promise.all([orders, payments].map((c) => c.deleteMany({})));
+        sessions.create.mockResolvedValue({ id: "cs_test_1", url: "https://pay.test/1" });
+        await checkout([product]);
+        await answer("complete");
+        const id = String((await orders.findOne({}))?._id);
+        const { body } = await call(buyer, "get", getPath(id));
+        expect((body.items && body.total === 1 ? body.items[0] : body).paymentStatus).toBe("paid");
+        // The webhook arriving late changes nothing.
+        expect((await send(await event("completed"))).status).toBe(200);
+        expect(await payments.countDocuments()).toBe(1);
+      }
+      expect((await products.findOne({ _id: product._id }))?.totalSales).toBe(3);
+    });
+
+    it("counts a sale once when both arrive together", async () => {
+      await checkout([product]);
+      await answer("complete");
+      await Promise.all([send(await event("completed")), syncOrders(), syncOrders()]);
+      expect((await orders.findOne({}))?.paymentStatus).toBe("paid");
+      expect(await payments.countDocuments()).toBe(1);
+      expect((await products.findOne({ _id: product._id }))?.totalSales).toBe(1);
+    });
+
+    it("doesn't trust open, unpaid or wrong payments, and survives errors", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      await checkout([product]);
+      const status = async () =>
+        (await call(buyer, "get", "/orders/me")).body.items[0].paymentStatus;
+      await answer("open");
+      expect(await status()).toBe("pending");
+      await answer("complete", { payment_status: "unpaid" });
+      expect(await status()).toBe("pending");
+      await answer("complete", { amount_total: 1 });
+      expect(await status()).toBe("pending");
+      sessions.retrieve.mockRejectedValue(new Error("down"));
+      expect(await status()).toBe("pending");
+      await answer("expired", { payment_status: "unpaid" });
+      expect(await status()).toBe("failed");
+      expect(await payments.countDocuments()).toBe(0);
+      log.mockRestore();
+    });
   });
 
   it("ignores forged, unpaid and wrong amounts", async () => {

@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 import { products, users } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
+import { onSale } from "../products/on-sale.js";
 import type { UserDocument } from "../users/user.types.js";
 
 const FEATURED_COUNT = 6;
@@ -25,7 +26,7 @@ const totalsBySeller = {
 export async function listFeaturedSellers() {
   const totals = await products
     .aggregate<Totals>([
-      { $match: { status: "approved" } },
+      { $match: onSale },
       totalsBySeller,
       { $sort: { productCount: -1, _id: 1 } },
       // Some may be blocked, so take a few more than needed.
@@ -59,7 +60,7 @@ export async function getSeller(id: ObjectId) {
 
   const [total] = await products
     .aggregate<Totals>([
-      { $match: { status: "approved", sellerId: id } },
+      { $match: { ...onSale, sellerId: id } },
       totalsBySeller,
     ])
     .toArray();

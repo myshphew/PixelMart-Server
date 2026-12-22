@@ -4,11 +4,13 @@ import { orders, products } from "../../config/db.js";
 import { createDownloadUrl } from "../../config/storage.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
+import { syncOrders } from "../payments/payment.service.js";
 import { findOwnReviews } from "../reviews/my-review.service.js";
 import type { OrderDocument } from "./order.types.js";
 import type { ListOrdersQuery } from "./order.validation.js";
 
 export async function listOrders(buyerId: ObjectId, query: ListOrdersQuery) {
+  await syncOrders({ buyerId });
   const filter = { buyerId };
   const [found, total] = await Promise.all([
     orders
@@ -34,6 +36,7 @@ export async function listOrders(buyerId: ObjectId, query: ListOrdersQuery) {
 }
 
 export async function getOrder(buyerId: ObjectId, id: ObjectId) {
+  await syncOrders({ _id: id, buyerId });
   const order = await orders.findOne({ _id: id, buyerId });
   if (!order) throw new ApiError(404, "Purchase not found");
   return toDetails(order);

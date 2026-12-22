@@ -2,10 +2,25 @@ import { ObjectId } from "mongodb";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserDocument } from "../src/modules/users/user.types.js";
 import { addUser, call } from "./asUser.js";
-import { dropTestDb, sessions, testUri, users } from "./testDb.js";
+import { addOrder } from "./addOrder.js";
+import { addProduct, fonts } from "./addProduct.js";
+import { app } from "../src/app.js";
+import request from "supertest";
+import {
+  categories,
+  dropTestDb,
+  orders,
+  products,
+  sessions,
+  testUri,
+  users,
+} from "./testDb.js";
 
 // These rules depend on real MongoDB transactions, so they need a database.
 vi.mock("../src/config/db.js", () => import("./testDb.js"));
+vi.mock("../src/config/storage.js", () => ({
+  createDownloadUrl: async (key: string) => `https://files.test/${key}`,
+}));
 
 const load = (user: UserDocument) => users.findOne({ _id: user._id });
 
@@ -129,6 +144,77 @@ describe.skipIf(!testUri)("roles", () => {
     expect((await call(buyer, "get", "/users/me")).status).toBe(403);
     await call(admin, "patch", path, { status: "active" });
     expect((await call(buyer, "get", "/users/me")).status).toBe(200);
+  });
+
+  describe("a seller who is blocked or demoted", () => {
+    let seller: UserDocument;
+    let productId: ObjectId;
+
+    beforeEach(async () => {
+      await Promise.all([products, categories, orders].map((c) => c.deleteMany({})));
+      await categories.insertOne(fonts);
+      seller = await addUser({ role: "seller" });
+      const own = { sellerId: seller._id, status: "approved" as const };
+      productId = (await addProduct(own))._id;
+      await addProduct({ status: "approved", name: "Someone else's" });
+    });
+
+    const change = (path: "role" | "status", value: string) =>
+      call(admin, "patch", `/users/${seller._id}/${path}`, { [path]: value });
+
+    /** Everything a buyer can do with the product: true, false, or "mixed". */
+    async function isOnSale() {
+      const [list, trending, page, wish, cart, checkout, stats] = await Promise.all([
+        request(app).get("/api/products"),
+        request(app).get("/api/products/trending"),
+        request(app).get(`/api/products/${productId}`),
+        call(buyer, "put", `/wishlist/${productId}`),
+        call(buyer, "post", "/cart", { productId }),
+        call(buyer, "post", "/orders/preview", { productId }),
+        request(app).get("/api/stats/public"),
+      ]);
+      const found = [
+        list.body.total === 2,
+        trending.body.length === 2,
+        page.status === 200,
+        wish.status < 300,
+        cart.status < 300,
+        checkout.status === 200,
+        stats.body.products === 2,
+      ];
+      return found.every(Boolean) || (found.some(Boolean) ? "mixed" : false);
+    }
+
+    it("has nothing on sale until they are back", async () => {
+      expect(await isOnSale()).toBe(true);
+      await change("status", "blocked");
+      expect(await isOnSale()).toBe(false);
+      await change("status", "active");
+      expect(await isOnSale()).toBe(true);
+      await change("role", "buyer");
+      expect(await isOnSale()).toBe(false);
+      // Unblocking someone who isn't a seller any more changes nothing.
+      await change("status", "blocked");
+      await change("status", "active");
+      expect(await isOnSale()).toBe(false);
+      await change("role", "seller");
+      expect(await isOnSale()).toBe(true);
+    });
+
+    it("leaves buyers their downloads", async () => {
+      const bought = await products.findOne({ _id: productId });
+      const order = await addOrder(buyer, [bought!]);
+      await change("status", "blocked");
+      const path = `/orders/me/${order._id}/items/${productId}/download`;
+      expect((await call(buyer, "post", path)).status).toBe(200);
+    });
+
+    it("sells again after a new application is approved", async () => {
+      await change("role", "buyer");
+      await call(seller, "post", "/seller-applications", form);
+      await call(admin, "patch", `/seller-applications/${seller._id}`, { status: "approved" });
+      expect(await isOnSale()).toBe(true);
+    });
   });
 
   it("never loses the only active admin", async () => {

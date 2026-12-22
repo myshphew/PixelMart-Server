@@ -90,8 +90,12 @@ The only active admin can't be demoted or blocked.
 
 Stripe Checkout, in test mode. The website sends product IDs and the total the
 buyer saw. The server reloads the prices, saves a pending order and opens a
-payment page. Only Stripe's signed webhook marks an order paid, after the amount
-and currency match. The buyer returning to the website proves nothing.
+payment page. Only Stripe's own answer, normally a signed webhook, marks an order
+paid, after the amount and currency match. The buyer returning to the website
+proves nothing.
+
+If the webhook never arrives, the server asks Stripe itself: when the buyer opens
+their order or purchases, when it starts, and every 10 minutes.
 
 To try it on your computer:
 

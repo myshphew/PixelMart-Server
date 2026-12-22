@@ -2,6 +2,7 @@ import type { Filter, ObjectId, UpdateFilter } from "mongodb";
 import { users } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
+import { setSellerActive } from "../products/on-sale.js";
 import type { SellerApplication, UserDocument } from "../users/user.types.js";
 import type {
   ApplicationInput,
@@ -91,6 +92,10 @@ export async function reviewApplication(userId: ObjectId, review: Review) {
     { returnDocument: "after" },
   );
   if (!updated) throw new ApiError(409, "This application was already reviewed");
+  // They may have sold here before.
+  if (updated.role === "seller") {
+    await setSellerActive(userId, updated.status === "active");
+  }
   return toRow(updated);
 }
 
