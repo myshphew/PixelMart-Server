@@ -9,16 +9,29 @@ import {
   updateReview,
 } from "./my-review.service.js";
 import { listLatestReviews } from "./review.service.js";
+import { listReviewedProducts, listSellerReviews } from "./seller-review.service.js";
 import {
   listMyReviewsQuery,
   newReviewBody,
   reviewBody,
   reviewParams,
+  sellerReviewsQuery,
 } from "./review.validation.js";
 
 /** GET /api/reviews/latest */
 export const getLatestReviews: RequestHandler = async (_req, res) => {
   res.json(await listLatestReviews());
+};
+
+/** GET /api/reviews/seller (seller) */
+export const getSellerReviews: RequestHandler = async (req, res) => {
+  const query = parse(sellerReviewsQuery, req.query);
+  res.json(await listSellerReviews(getUser(req)._id, query));
+};
+
+/** GET /api/reviews/seller/products (seller) */
+export const getReviewedProducts: RequestHandler = async (req, res) => {
+  res.json(await listReviewedProducts(getUser(req)._id));
 };
 
 /** GET /api/reviews/me (buyer) */
