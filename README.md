@@ -70,6 +70,7 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `POST /api/payments/webhook` | Stripe | Signed events that mark orders paid or failed |
 | `GET /api/orders/me`, `/me/:id` | Signed in | Own purchases |
 | `GET /api/orders`, `/:id` | Admin | Every order (`search` by order ID or buyer email, `status`), and one with its split |
+| `GET /api/payments`, `/:id` | Admin | Confirmed payments (`search` by transaction ID), and what was checked for one |
 | `GET /api/sales/me` | Seller | Every product sold in a paid order, with the 10% commission |
 | `GET /api/earnings/me`, `/me/history` | Seller | Totals with the last 12 months, and every month with sales |
 | `GET /api/reviews/seller`, `/seller/products` | Seller | Reviews of own products (`productId`, `rating`), and which products have any |
