@@ -1,10 +1,17 @@
 import { Router } from "express";
-import { verifyBuyer, verifySeller, verifyToken } from "../../middlewares/auth.js";
 import {
+  verifyAdmin,
+  verifyBuyer,
+  verifySeller,
+  verifyToken,
+} from "../../middlewares/auth.js";
+import {
+  deleteAsAdmin,
   getEligible,
   getLatestReviews,
   getMyReviews,
   getReviewedProducts,
+  getReviews,
   getSellerReviews,
   patchReview,
   postReview,
@@ -19,6 +26,9 @@ reviewRoutes.use(verifyToken);
 
 reviewRoutes.get("/seller", verifySeller, getSellerReviews);
 reviewRoutes.get("/seller/products", verifySeller, getReviewedProducts);
+
+reviewRoutes.get("/", verifyAdmin, getReviews);
+reviewRoutes.delete("/:id/moderate", verifyAdmin, deleteAsAdmin);
 
 reviewRoutes.use(verifyBuyer);
 

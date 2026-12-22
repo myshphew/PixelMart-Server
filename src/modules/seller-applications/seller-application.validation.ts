@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { idSchema, pageFields } from "../../utils/validation.js";
+import { idSchema, pageFields, reasonSchema } from "../../utils/validation.js";
 import { CATEGORY_SLUGS } from "../categories/categories.js";
 
 export const applicationBody = z.object({
@@ -40,11 +40,7 @@ export const reviewBody = z.discriminatedUnion("status", [
   z.object({ status: z.literal("approved") }),
   z.object({
     status: z.literal("rejected"),
-    reason: z
-      .string("Give a reason.")
-      .trim()
-      .min(1, "Give a reason.")
-      .max(500, "Use 500 characters or fewer."),
+    reason: reasonSchema,
   }),
 ]);
 export type Review = z.infer<typeof reviewBody>;

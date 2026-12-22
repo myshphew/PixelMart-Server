@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import { getUser } from "../../middlewares/auth.js";
 import { parse } from "../../utils/validation.js";
+import { listAdminReviews, moderateReview } from "./admin-review.service.js";
 import {
   createReview,
   deleteReview,
@@ -11,7 +12,9 @@ import {
 import { listLatestReviews } from "./review.service.js";
 import { listReviewedProducts, listSellerReviews } from "./seller-review.service.js";
 import {
+  adminReviewsQuery,
   listMyReviewsQuery,
+  moderateBody,
   newReviewBody,
   reviewBody,
   reviewParams,
@@ -62,5 +65,18 @@ export const patchReview: RequestHandler = async (req, res) => {
 export const removeReview: RequestHandler = async (req, res) => {
   const { id } = parse(reviewParams, req.params);
   await deleteReview(getUser(req)._id, id);
+  res.status(204).end();
+};
+
+/** GET /api/reviews (admin) */
+export const getReviews: RequestHandler = async (req, res) => {
+  res.json(await listAdminReviews(parse(adminReviewsQuery, req.query)));
+};
+
+/** DELETE /api/reviews/:id/moderate (admin) */
+export const deleteAsAdmin: RequestHandler = async (req, res) => {
+  const { id } = parse(reviewParams, req.params);
+  const { reason } = parse(moderateBody, req.body);
+  await moderateReview(id, reason);
   res.status(204).end();
 };

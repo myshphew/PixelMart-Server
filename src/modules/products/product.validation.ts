@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isHostedImage } from "../../config/images.js";
-import { idSchema, pageFields } from "../../utils/validation.js";
+import { idSchema, pageFields, reasonSchema } from "../../utils/validation.js";
 import { UPLOAD_ID } from "../uploads/product-file.js";
 import { PRODUCT_STATUSES } from "./product.types.js";
 
@@ -48,11 +48,7 @@ export const productStatusBody = z.discriminatedUnion("status", [
   z.object({ status: z.literal("archived") }),
   z.object({
     status: z.literal("rejected"),
-    reason: z
-      .string("Give a reason.")
-      .trim()
-      .min(1, "Give a reason.")
-      .max(500, "Use 500 characters or fewer."),
+    reason: reasonSchema,
   }),
 ]);
 export type StatusChange = z.infer<typeof productStatusBody>;
