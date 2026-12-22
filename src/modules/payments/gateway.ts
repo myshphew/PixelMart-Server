@@ -22,6 +22,8 @@ export async function createSession(order: OrderDocument, cancelPath: string) {
       mode: "payment",
       // Cards confirm at once. Slower methods would need more order states.
       allowed_payment_method_types: ["card"],
+      // Link would add bank payments and Klarna.
+      wallet_options: { link: { display: "never" } },
       // Keeps the amount in dollars, so it can be compared with the order.
       adaptive_pricing: { enabled: false },
       line_items: order.items.map(({ name, price }) => ({
