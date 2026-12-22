@@ -1,11 +1,12 @@
 import { Router } from "express";
-import { verifyAdmin, verifyToken } from "../../middlewares/auth.js";
+import { verifyAdmin, verifyBuyer, verifyToken } from "../../middlewares/auth.js";
 import {
   getAdminProducts,
   patchProductStatus,
   removeProduct,
 } from "./product.controller.js";
 import {
+  getBuyerState,
   getFeatured,
   getProduct,
   getProducts,
@@ -26,3 +27,4 @@ productRoutes.delete("/:id", verifyToken, verifyAdmin, removeProduct);
 
 productRoutes.get("/:id", getProduct);
 productRoutes.get("/:id/reviews", getReviews);
+productRoutes.get("/:id/buyer-state", verifyToken, verifyBuyer, getBuyerState);

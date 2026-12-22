@@ -9,6 +9,7 @@ import { sellerApplicationRoutes } from "./modules/seller-applications/seller-ap
 import { sellerRoutes } from "./modules/sellers/seller.routes.js";
 import { statsRoutes } from "./modules/stats/stats.routes.js";
 import { userRoutes } from "./modules/users/user.routes.js";
+import { wishlistRoutes } from "./modules/wishlist/wishlist.routes.js";
 
 export const app = express();
 
@@ -26,6 +27,7 @@ app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/sellers", sellerRoutes);
 app.use("/api/reviews", reviewRoutes);
+app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/stats", statsRoutes);
 
 app.use(notFound);

@@ -3,6 +3,7 @@ import { idSchema, pageFields } from "../../utils/validation.js";
 import { ROLES, STATUSES } from "./user.types.js";
 
 export const userParams = z.object({ id: idSchema });
+export const savedProductParams = z.object({ productId: idSchema });
 
 export const listUsersQuery = z.object({
   ...pageFields,

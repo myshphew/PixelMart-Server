@@ -29,7 +29,7 @@ export async function addUser(changes: Partial<UserDocument> = {}) {
 /** Calls the API as this user. */
 export async function call(
   user: UserDocument,
-  method: "get" | "post" | "patch" | "delete",
+  method: "get" | "post" | "put" | "patch" | "delete",
   path: string,
   body?: object,
 ) {

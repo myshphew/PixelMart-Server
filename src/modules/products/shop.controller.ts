@@ -1,6 +1,8 @@
 import type { RequestHandler } from "express";
+import { getUser } from "../../middlewares/auth.js";
 import { parse } from "../../utils/validation.js";
 import { listProductReviews } from "../reviews/review.service.js";
+import { isSaved } from "../users/saved-products.service.js";
 import {
   listProductsQuery,
   productParams,
@@ -37,4 +39,10 @@ export const getProduct: RequestHandler = async (req, res) => {
 export const getReviews: RequestHandler = async (req, res) => {
   const { id } = parse(productParams, req.params);
   res.json(await listProductReviews(id, parse(productReviewsQuery, req.query)));
+};
+
+/** GET /api/products/:id/buyer-state (buyer): what they did with this product */
+export const getBuyerState: RequestHandler = async (req, res) => {
+  const { id } = parse(productParams, req.params);
+  res.json({ isInWishlist: isSaved(getUser(req), "wishlist", id) });
 };
