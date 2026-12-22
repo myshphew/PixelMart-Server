@@ -7,6 +7,7 @@ import { ApiError } from "../../utils/ApiError.js";
 import { escapeRegex } from "../../utils/escapeRegex.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
 import { readUpload } from "../uploads/product-file.js";
+import { getStoreName } from "../users/user.service.js";
 import type { UserDocument } from "../users/user.types.js";
 import { deleteUnsoldProduct } from "./product.service.js";
 import type { ProductDocument } from "./product.types.js";
@@ -98,7 +99,7 @@ export async function createProduct(seller: UserDocument, input: ProductInput) {
     categoryId,
     finalPrice: details.discountPrice ?? details.regularPrice,
     sellerId: seller._id,
-    sellerName: seller.sellerProfile?.storeName ?? seller.name,
+    sellerName: getStoreName(seller),
     status: "pending",
     rejectionReason: null,
     totalSales: 0,

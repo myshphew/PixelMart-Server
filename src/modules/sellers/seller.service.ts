@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { products, users } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { onSale } from "../products/on-sale.js";
+import { getStoreName } from "../users/user.service.js";
 import type { UserDocument } from "../users/user.types.js";
 
 const FEATURED_COUNT = 6;
@@ -77,7 +78,7 @@ export async function getSeller(id: ObjectId) {
 function toSummary(user: UserDocument, productCount: number) {
   return {
     id: user._id.toHexString(),
-    name: user.sellerProfile?.storeName ?? user.name,
+    name: getStoreName(user),
     photo: user.image ?? null,
     productCount,
   };

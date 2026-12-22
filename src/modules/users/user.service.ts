@@ -1,5 +1,5 @@
 import type { ClientSession, Filter, ObjectId } from "mongodb";
-import { mongoClient, sessions, users } from "../../config/db.js";
+import { mongoClient, products, sessions, users } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { escapeRegex } from "../../utils/escapeRegex.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
@@ -7,36 +7,53 @@ import { setSellerActive } from "../products/on-sale.js";
 import type { Role, Status, UserDocument } from "./user.types.js";
 import type { ListUsersQuery, ProfileInput } from "./user.validation.js";
 
+/** What buyers know a seller by. */
+export const getStoreName = ({ sellerProfile, name }: UserDocument) =>
+  sellerProfile?.storeName ?? name;
+
 /** What people see of their own account. Listed, so new fields can't leak. */
 export function toProfile(user: UserDocument) {
-  const { _id, name, email, image, phone, bio, role, status } = user;
+  const { _id, name, email, image, phone, role, status } = user;
+  const isSeller = role === "seller";
   return {
     id: _id.toHexString(),
     name,
     email,
     image: image ?? null,
     phone: phone ?? null,
-    bio: bio ?? null,
+    // A seller has one bio: the one on their public page.
+    bio: (isSeller && user.sellerProfile?.description) || user.bio || null,
+    storeName: isSeller ? getStoreName(user) : null,
     role,
     status,
   };
 }
 
-export async function updateProfile(id: ObjectId, input: ProfileInput) {
-  const user = await users.findOneAndUpdate(
-    { _id: id },
-    {
-      $set: {
+export function updateProfile({ _id }: UserDocument, input: ProfileInput) {
+  return mongoClient.withSession((session) =>
+    session.withTransaction(async () => {
+      const user = await findUser(_id, session);
+      const bio = input.bio || null;
+      const changes: Partial<UserDocument> = {
         name: input.name,
         image: input.image || null,
         phone: input.phone || null,
-        bio: input.bio || null,
-      },
-    },
-    { returnDocument: "after" },
+        bio,
+      };
+      if (user.role === "seller") {
+        const storeName = input.storeName ?? getStoreName(user);
+        changes.sellerProfile = { storeName, description: bio ?? "" };
+        // Products carry a copy for searching. Past orders keep the old name.
+        await products.updateMany(
+          { sellerId: _id },
+          { $set: { sellerName: storeName } },
+          { session },
+        );
+      }
+      await users.updateOne({ _id }, { $set: changes }, { session });
+      return toProfile({ ...user, ...changes });
+    }),
   );
-  if (!user) throw new ApiError(404, "User not found");
-  return toProfile(user);
 }
 
 /** One row of the admin's user table. */
