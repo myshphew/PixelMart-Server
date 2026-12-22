@@ -73,6 +73,9 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `GET /api/reviews/eligible`, `/me` | Buyer | Products to review, and own reviews |
 | `POST /api/reviews` | Buyer | Review a product they bought, once |
 | `PATCH`, `DELETE /api/reviews/:id` | Buyer | Change or delete their own |
+| `POST /api/products` | Seller | Add a product, which then waits for approval |
+| `POST /api/uploads/image` | Seller | JPG, PNG or WebP up to 4 MB, kept in the public bucket |
+| `POST /api/uploads/product-file` | Seller | An address the browser sends the product file to |
 | `GET /api/products/admin` | Admin | Products in every status, with `status`, `search`, `page`, `limit` |
 | `PATCH /api/products/:id/status` | Admin | Approve, archive, or reject with a reason |
 | `DELETE /api/products/:id` | Admin | Delete a product without sales |

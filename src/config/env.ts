@@ -15,6 +15,7 @@ const schema = z.object({
   SUPABASE_URL: optional,
   SUPABASE_SERVICE_ROLE_KEY: optional,
   STORAGE_BUCKET: optional,
+  IMAGE_BUCKET: optional.transform((name) => name ?? "product-images"),
 });
 
 const result = schema.safeParse(process.env);

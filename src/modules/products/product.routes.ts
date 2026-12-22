@@ -1,8 +1,14 @@
 import { Router } from "express";
-import { verifyAdmin, verifyBuyer, verifyToken } from "../../middlewares/auth.js";
+import {
+  verifyAdmin,
+  verifyBuyer,
+  verifySeller,
+  verifyToken,
+} from "../../middlewares/auth.js";
 import {
   getAdminProducts,
   patchProductStatus,
+  postProduct,
   removeProduct,
 } from "./product.controller.js";
 import {
@@ -17,6 +23,7 @@ import {
 export const productRoutes = Router();
 
 productRoutes.get("/", getProducts);
+productRoutes.post("/", verifyToken, verifySeller, postProduct);
 productRoutes.get("/featured", getFeatured);
 productRoutes.get("/trending", getTrending);
 

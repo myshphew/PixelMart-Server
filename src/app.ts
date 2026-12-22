@@ -11,6 +11,7 @@ import { reviewRoutes } from "./modules/reviews/review.routes.js";
 import { sellerApplicationRoutes } from "./modules/seller-applications/seller-application.routes.js";
 import { sellerRoutes } from "./modules/sellers/seller.routes.js";
 import { statsRoutes } from "./modules/stats/stats.routes.js";
+import { uploadRoutes } from "./modules/uploads/upload.routes.js";
 import { userRoutes } from "./modules/users/user.routes.js";
 import { wishlistRoutes } from "./modules/wishlist/wishlist.routes.js";
 
@@ -33,6 +34,7 @@ app.use("/api/reviews", reviewRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/uploads", uploadRoutes);
 app.use("/api/stats", statsRoutes);
 
 app.use(notFound);

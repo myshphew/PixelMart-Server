@@ -1,12 +1,15 @@
 import type { RequestHandler } from "express";
+import { getUser } from "../../middlewares/auth.js";
 import { parse } from "../../utils/validation.js";
 import {
   changeProductStatus,
   deleteProduct,
   listAdminProducts,
 } from "./product.service.js";
+import { createProduct } from "./seller-product.service.js";
 import {
   listAdminProductsQuery,
+  productBody,
   productParams,
   productStatusBody,
 } from "./product.validation.js";
@@ -26,4 +29,10 @@ export const patchProductStatus: RequestHandler = async (req, res) => {
 export const removeProduct: RequestHandler = async (req, res) => {
   await deleteProduct(parse(productParams, req.params).id);
   res.status(204).end();
+};
+
+/** POST /api/products (seller) */
+export const postProduct: RequestHandler = async (req, res) => {
+  const input = parse(productBody, req.body);
+  res.status(201).json(await createProduct(getUser(req), input));
 };
