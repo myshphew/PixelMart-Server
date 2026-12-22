@@ -179,4 +179,29 @@ describe.skipIf(!testUri)("buyer routes", () => {
       expect(body.items[0].removalReason).toBe("Spam");
     });
   });
+
+  describe("cart", () => {
+    it("adds each product once and totals the prices", async () => {
+      const a = await addProduct({ status: "approved", regularPrice: 4800, finalPrice: 3600 });
+      const b = await addProduct({ status: "approved" });
+      for (const { _id } of [a, b, b]) {
+        expect((await call(buyer, "post", "/cart", { productId: _id })).status).toBe(204);
+      }
+      const { body } = await call(buyer, "get", "/cart");
+      expect(body.items).toHaveLength(2);
+      expect(body).toMatchObject({ subtotal: 8000, discount: 1200, total: 6800 });
+      await call(buyer, "delete", `/cart/${a._id}`);
+      expect((await call(buyer, "get", "/cart")).body.total).toBe(3200);
+    });
+
+    it("refuses owned, own and unavailable products", async () => {
+      const add = async (_id: unknown) =>
+        (await call(buyer, "post", "/cart", { productId: _id })).status;
+      const owned = await addProduct({ status: "approved" });
+      await addOrder(buyer, [owned]);
+      expect(await add(owned._id)).toBe(409);
+      expect(await add((await addProduct({ status: "approved", sellerId: buyer._id }))._id)).toBe(409);
+      expect(await add((await addProduct())._id)).toBe(404);
+    });
+  });
 });

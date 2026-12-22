@@ -53,6 +53,7 @@ export const getBuyerState: RequestHandler = async (req, res) => {
   ]);
   res.json({
     isInWishlist: isSaved(user, "wishlist", id),
+    isInCart: isSaved(user, "cart", id),
     /** The order they bought it in, or null. */
     orderId: purchase?._id.toHexString() ?? null,
     review: ownReviews.get(id.toHexString()) ?? null,
