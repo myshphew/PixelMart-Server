@@ -1,0 +1,24 @@
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import { env } from "./config/env.js";
+import { errorHandler, notFound } from "./middlewares/errorHandler.js";
+import { sellerApplicationRoutes } from "./modules/seller-applications/seller-application.routes.js";
+import { userRoutes } from "./modules/users/user.routes.js";
+
+export const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: env.CLIENT_URL }));
+// The Stripe webhook will need to go above this line: it needs the raw body.
+app.use(express.json());
+
+app.get("/", (_req, res) => {
+  res.json({ message: "PixelMart API is running" });
+});
+
+app.use("/api/users", userRoutes);
+app.use("/api/seller-applications", sellerApplicationRoutes);
+
+app.use(notFound);
+app.use(errorHandler);

@@ -1,0 +1,59 @@
+# PixelMart server
+
+The Express API. It owns every business rule: whatever the website hides or
+shows, access is checked here.
+
+## Run it
+
+1. `npm install`
+2. `cp .env.example .env`, then fill in `MONGODB_URI`
+3. `npm run dev`
+
+Other commands: `npm test`, `npm run typecheck`, `npm run build`, `npm start`.
+
+## How a user is verified
+
+1. The user logs in on the website. Better Auth, which runs in the Next.js
+   client, sets a session cookie there.
+2. The website asks Better Auth for a token (`GET /api/auth/token`). It is a
+   JWT signed with EdDSA, valid for 15 minutes.
+3. The website sends it here as `Authorization: Bearer <token>`.
+4. `verifyToken` checks the signature, issuer, audience and expiry using Better
+   Auth's public keys (`/api/auth/jwks`). The two apps share no secret.
+5. It then loads that user from MongoDB. The role and status in the database
+   decide access, so a block or role change applies at once.
+
+`verifyBuyer`, `verifySeller` and `verifyAdmin` run after `verifyToken`.
+
+| Situation | Status |
+|---|---|
+| Missing, invalid or expired token | 401 |
+| Wrong role, or blocked account | 403 |
+| Someone else's order, product or review | 404 |
+| Better Auth's public keys can't be loaded | 503 |
+
+## Roles
+
+Everyone who registers is a buyer. Nobody can choose their own role.
+
+- **Seller:** a buyer applies, and an admin approves. Approval changes the role
+  in the same update.
+- **Admin:** another admin promotes them. The first one is made from the
+  command line, after registering on the website:
+  `npm run make-admin -- name@example.com`
+
+| Route | Who | What it does |
+|---|---|---|
+| `GET /api/users/me` | Signed in | Own profile |
+| `GET /api/users` | Admin | Users, with `search`, `role`, `status`, `page`, `limit` |
+| `PATCH /api/users/:id/role` | Admin | Change role |
+| `PATCH /api/users/:id/status` | Admin | Block (also signs them out) or unblock |
+| `POST /api/seller-applications` | Buyer | Apply, or apply again after a rejection |
+| `GET /api/seller-applications/me` | Signed in | Own application, or `null` |
+| `GET /api/seller-applications` | Admin | Applications, with `status`, `page`, `limit` |
+| `PATCH /api/seller-applications/:userId` | Admin | Approve, or reject with a reason |
+
+The only active admin can't be demoted or blocked.
+
+The role tests need a real database. They create a temporary one and drop it:
+`TEST_MONGODB_URI="..." npm test`. Without it, they are skipped.

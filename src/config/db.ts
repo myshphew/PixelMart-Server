@@ -1,0 +1,16 @@
+import { MongoClient, type ObjectId } from "mongodb";
+import type { UserDocument } from "../modules/users/user.types.js";
+import { env } from "./env.js";
+
+export const mongoClient = new MongoClient(env.MONGODB_URI, {
+  serverSelectionTimeoutMS: 8_000,
+});
+
+// Must match the name in the client's lib/db.ts.
+const db = mongoClient.db("pixelmart");
+
+/** Created by Better Auth in the client. */
+export const users = db.collection<UserDocument>("users");
+
+/** Better Auth's login sessions. Deleting one signs that device out. */
+export const sessions = db.collection<{ userId: ObjectId }>("session");
