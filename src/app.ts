@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import { cartRoutes } from "./modules/cart/cart.routes.js";
+import { earningsRoutes } from "./modules/earnings/earnings.routes.js";
 import { orderRoutes } from "./modules/orders/order.routes.js";
 import { paymentWebhook } from "./modules/payments/payment.webhook.js";
 import { productRoutes } from "./modules/products/product.routes.js";
@@ -36,6 +37,7 @@ app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/sales", salesRoutes);
+app.use("/api/earnings", earningsRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/stats", statsRoutes);
 

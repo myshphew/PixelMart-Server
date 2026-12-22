@@ -8,7 +8,7 @@ import type { ListOrdersQuery } from "../orders/order.validation.js";
 type Sale = { _id: ObjectId; paidAt: Date; item: OrderItem };
 
 /** One result per product sold. An order can hold other sellers' items too. */
-const salesOf = (sellerId: ObjectId) => [
+export const salesOf = (sellerId: ObjectId) => [
   { $match: { paymentStatus: "paid", "items.sellerId": sellerId } },
   { $project: { paidAt: 1, item: "$items" } },
   { $unwind: "$item" },

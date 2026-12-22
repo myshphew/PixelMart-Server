@@ -1,4 +1,5 @@
 import { categories, products, users } from "../../config/db.js";
+import { lastMonths, monthOf } from "../../utils/months.js";
 import { onSale } from "../products/on-sale.js";
 
 const MONTHS = 12;
@@ -20,7 +21,7 @@ export async function getAdminStats() {
       users
         .aggregate<Count>([
           { $match: { createdAt: { $gte: since } } },
-          countBy({ $dateToString: { date: "$createdAt", format: "%Y-%m" } }),
+          countBy(monthOf("$createdAt")),
         ])
         .toArray(),
     ]);
@@ -67,15 +68,3 @@ const countOf = (counts: Count[], id: string) =>
 
 const total = (counts: Count[]) =>
   counts.reduce((sum, { count }) => sum + count, 0);
-
-/** The last months as "2026-12" in UTC, oldest first, with this one. */
-function lastMonths(length: number) {
-  const now = new Date();
-  return Array.from({ length }, (_, index) =>
-    new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (length - 1 - index)),
-    )
-      .toISOString()
-      .slice(0, 7),
-  );
-}
