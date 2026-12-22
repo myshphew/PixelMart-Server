@@ -43,7 +43,7 @@ export async function listProductReviews(productId: ObjectId, query: PageQuery) 
     ...toPage(
       found.map((review) => ({
         id: review._id.toHexString(),
-        reviewerName: names.get(review.buyerId.toHexString()) ?? "PixelMart buyer",
+        reviewerName: names.get(review.buyerId.toHexString()) ?? UNKNOWN_BUYER,
         rating: review.rating,
         comment: review.comment,
         createdAt: review.createdAt,
@@ -84,14 +84,17 @@ export async function listLatestReviews() {
   const names = await getNames(found);
   return found.map((review) => ({
     id: review._id.toHexString(),
-    reviewerName: names.get(review.buyerId.toHexString()) ?? "PixelMart buyer",
+    reviewerName: names.get(review.buyerId.toHexString()) ?? UNKNOWN_BUYER,
     rating: review.rating,
     comment: review.comment,
     product: { id: review.productId.toHexString(), name: review.product.name },
   }));
 }
 
-async function getNames(found: ReviewDocument[]) {
+/** For accounts that no longer exist. */
+export const UNKNOWN_BUYER = "PixelMart buyer";
+
+export async function getNames(found: ReviewDocument[]) {
   const buyers = await users
     .find({ _id: { $in: found.map(({ buyerId }) => buyerId) } })
     .toArray();

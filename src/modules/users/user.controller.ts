@@ -24,7 +24,7 @@ export const getMe: RequestHandler = (req, res) => {
 /** PATCH /api/users/me */
 export const patchMe: RequestHandler = async (req, res) => {
   const input = parse(profileBody, req.body);
-  res.json(await updateProfile(getUser(req)._id, input));
+  res.json(await updateProfile(getUser(req), input));
 };
 
 /** GET /api/users (admin) */

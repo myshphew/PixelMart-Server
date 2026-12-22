@@ -20,6 +20,13 @@ export const profileBody = z.object({
     .trim()
     .min(1, "Enter your name.")
     .max(60, "Use 60 characters or fewer."),
+  /** Only used for sellers. Same rules as in their application. */
+  storeName: z
+    .string()
+    .trim()
+    .min(2, "Use at least 2 characters.")
+    .max(50, "Use 50 characters or fewer.")
+    .optional(),
   image: z.union(
     [z.literal(""), z.url({ protocol: /^https$/ }).max(500)],
     "Enter a full link that starts with https://",
@@ -28,7 +35,7 @@ export const profileBody = z.object({
     .string()
     .trim()
     .regex(/^(\+?[\d\s()-]{7,20})?$/, "Enter a valid phone number."),
-  bio: z.string().trim().max(300, "Use 300 characters or fewer."),
+  bio: z.string().trim().max(500, "Use 500 characters or fewer."),
 });
 export type ProfileInput = z.infer<typeof profileBody>;
 

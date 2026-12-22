@@ -69,6 +69,9 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `GET /api/orders/by-session/:sessionId` | Signed in | Own order, by its payment page |
 | `POST /api/payments/webhook` | Stripe | Signed events that mark orders paid or failed |
 | `GET /api/orders/me`, `/me/:id` | Signed in | Own purchases |
+| `GET /api/sales/me` | Seller | Every product sold in a paid order, with the 10% commission |
+| `GET /api/earnings/me`, `/me/history` | Seller | Totals with the last 12 months, and every month with sales |
+| `GET /api/reviews/seller`, `/seller/products` | Seller | Reviews of own products (`productId`, `rating`), and which products have any |
 | `POST /api/orders/me/:id/items/:productId/download` | Signed in | A download link that works for 60 seconds |
 | `GET /api/reviews/eligible`, `/me` | Buyer | Products to review, and own reviews |
 | `POST /api/reviews` | Buyer | Review a product they bought, once |
@@ -83,6 +86,7 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `PATCH /api/products/:id/status` | Admin | Approve, archive, or reject with a reason |
 | `GET /api/stats/public` | Anyone | Totals for the About page: approved products, active sellers and buyers |
 | `GET /api/stats/admin` | Admin | Counts and charts for the admin overview |
+| `GET /api/stats/seller` | Seller | Totals, monthly charts and best sellers for the seller overview |
 
 The only active admin can't be demoted or blocked.
 

@@ -4,6 +4,13 @@ import { idSchema, pageFields } from "../../utils/validation.js";
 export const reviewParams = z.object({ id: idSchema });
 export const listMyReviewsQuery = z.object(pageFields);
 
+export const sellerReviewsQuery = z.object({
+  ...pageFields,
+  productId: idSchema.optional(),
+  rating: z.coerce.number().int().min(1).max(5).optional(),
+});
+export type SellerReviewsQuery = z.infer<typeof sellerReviewsQuery>;
+
 /** The client's review-schema.ts has the same rules. */
 export const reviewBody = z.object({
   rating: z
