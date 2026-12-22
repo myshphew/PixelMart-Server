@@ -36,6 +36,8 @@ export type ProductDocument = {
   sellerId: ObjectId;
   sellerName: string;
   status: ProductStatus;
+  /** Set while the seller is blocked or no longer a seller. See on-sale.ts. */
+  isSellerInactive?: boolean;
   rejectionReason: string | null;
   totalSales: number;
   ratingAverage: number;

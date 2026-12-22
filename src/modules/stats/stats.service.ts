@@ -1,4 +1,5 @@
 import { categories, products, users } from "../../config/db.js";
+import { onSale } from "../products/on-sale.js";
 
 const MONTHS = 12;
 
@@ -48,7 +49,7 @@ export async function getAdminStats() {
 /** Counts only, as anyone can read them. */
 export async function getPublicStats() {
   const [approvedProducts, sellers, buyers] = await Promise.all([
-    products.countDocuments({ status: "approved" }),
+    products.countDocuments(onSale),
     users.countDocuments({ role: "seller", status: "active" }),
     users.countDocuments({ role: "buyer", status: "active" }),
   ]);

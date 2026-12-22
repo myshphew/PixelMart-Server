@@ -64,7 +64,8 @@ export async function closeSession(sessionId: string) {
 
 export type PaymentEvent = {
   type: "paid" | "expired";
-  eventId: string;
+  /** Null when we asked Stripe ourselves. */
+  eventId: string | null;
   sessionId: string;
   orderId: string;
   transactionId: string | null;
@@ -100,14 +101,37 @@ export function readEvent(
   ) {
     return null;
   }
-  const session = event.data.object;
-  const isPaid = event.type === "checkout.session.completed";
-  if (isPaid && session.payment_status !== "paid") return null;
+  const type =
+    event.type === "checkout.session.completed" ? "paid" : "expired";
+  return toPaymentEvent(event.data.object, type, event.id);
+}
+
+/** Asks Stripe about a payment page. Null while nothing is decided. */
+export async function checkSession(
+  sessionId: string,
+): Promise<PaymentEvent | null> {
+  // Someone may be waiting for this, and it is tried again later anyway.
+  const session = await getStripe().checkout.sessions.retrieve(
+    sessionId,
+    {},
+    { timeout: 5_000, maxNetworkRetries: 0 },
+  );
+  if (session.status === "complete") return toPaymentEvent(session, "paid");
+  if (session.status === "expired") return toPaymentEvent(session, "expired");
+  return null;
+}
+
+function toPaymentEvent(
+  session: Stripe.Checkout.Session,
+  type: PaymentEvent["type"],
+  eventId: string | null = null,
+): PaymentEvent | null {
+  if (type === "paid" && session.payment_status !== "paid") return null;
 
   const { payment_intent: payment } = session;
   return {
-    type: isPaid ? "paid" : "expired",
-    eventId: event.id,
+    type,
+    eventId,
     sessionId: session.id,
     orderId: session.metadata?.orderId ?? "",
     transactionId: typeof payment === "string" ? payment : (payment?.id ?? null),

@@ -1,4 +1,4 @@
-import { ObjectId } from "mongodb";
+import { ObjectId, type Filter } from "mongodb";
 import {
   mongoClient,
   orders,
@@ -7,9 +7,10 @@ import {
   users,
 } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
-import type { PaymentEvent } from "./gateway.js";
+import type { OrderDocument } from "../orders/order.types.js";
+import { checkSession, type PaymentEvent } from "./gateway.js";
 
-/** Only the gateway's signed events get here. Nothing else marks an order paid. */
+/** Takes only what the gateway itself says. Nothing else marks an order paid. */
 export async function handlePaymentEvent(event: PaymentEvent) {
   const order = ObjectId.isValid(event.orderId)
     ? await orders.findOne({
@@ -89,4 +90,35 @@ export async function failOrder(orderId: ObjectId) {
     { _id: orderId, paymentStatus: "pending" },
     { $set: { paymentStatus: "failed", orderStatus: "cancelled" } },
   );
+}
+
+const MAX_SYNCED = 100;
+
+/**
+ * Asks the gateway about unpaid orders, in case its message never arrived.
+ * Never throws: the orders stay as they are and are checked again next time.
+ */
+export async function syncOrders(filter: Filter<OrderDocument> = {}) {
+  try {
+    const pending = await orders
+      .find({ ...filter, paymentStatus: "pending" })
+      .sort({ createdAt: -1 })
+      .limit(MAX_SYNCED)
+      .toArray();
+    for (const { sessionId } of pending) {
+      if (sessionId) await syncSession(sessionId);
+    }
+  } catch (error) {
+    console.error("Could not check unpaid orders:", error);
+  }
+}
+
+async function syncSession(sessionId: string) {
+  try {
+    const event = await checkSession(sessionId);
+    if (event) await handlePaymentEvent(event);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : error;
+    console.error(`Could not check Stripe session ${sessionId}:`, reason);
+  }
 }

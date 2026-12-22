@@ -3,12 +3,13 @@ import { products, reviews, users } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
 import type { ReviewDocument } from "./review.types.js";
+import { onSale } from "../products/on-sale.js";
 
 type PageQuery = { page: number; limit: number };
 
 /** A page of a product's reviews, with how many gave each number of stars. */
 export async function listProductReviews(productId: ObjectId, query: PageQuery) {
-  if (!(await products.findOne({ _id: productId, status: "approved" }))) {
+  if (!(await products.findOne({ _id: productId, ...onSale }))) {
     throw new ApiError(404, "Product not found");
   }
 
@@ -69,7 +70,7 @@ export async function listLatestReviews() {
           localField: "productId",
           foreignField: "_id",
           pipeline: [
-            { $match: { status: "approved" } },
+            { $match: onSale },
             { $project: { name: 1 } },
           ],
           as: "product",

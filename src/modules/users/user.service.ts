@@ -3,6 +3,7 @@ import { mongoClient, sessions, users } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { escapeRegex } from "../../utils/escapeRegex.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
+import { setSellerActive } from "../products/on-sale.js";
 import type { Role, Status, UserDocument } from "./user.types.js";
 import type { ListUsersQuery, ProfileInput } from "./user.validation.js";
 
@@ -89,6 +90,7 @@ export function changeRole(id: ObjectId, role: Role) {
         changes.sellerProfile = { storeName: user.name, description: "" };
       }
       await users.updateOne({ _id: id }, { $set: changes }, { session });
+      await updateShop({ ...user, ...changes }, session);
       return toRow({ ...user, ...changes });
     }),
   );
@@ -105,10 +107,15 @@ export function changeStatus(id: ObjectId, status: Status) {
         await sessions.deleteMany({ userId: id }, { session });
       }
       await users.updateOne({ _id: id }, { $set: { status } }, { session });
+      await updateShop({ ...user, status }, session);
       return toRow({ ...user, status });
     }),
   );
 }
+
+/** Only active sellers have products on sale. */
+const updateShop = ({ _id, role, status }: UserDocument, session: ClientSession) =>
+  setSellerActive(_id, role === "seller" && status === "active", session);
 
 async function findUser(id: ObjectId, session: ClientSession) {
   const user = await users.findOne({ _id: id }, { session });

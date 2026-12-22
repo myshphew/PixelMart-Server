@@ -4,6 +4,7 @@ import { categories, products } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { escapeRegex } from "../../utils/escapeRegex.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
+import { onSale } from "./on-sale.js";
 import type { ProductDocument } from "./product.types.js";
 import type { ListProductsQuery } from "./product.validation.js";
 
@@ -18,7 +19,7 @@ const sorts: Record<ListProductsQuery["sort"], Sort> = {
 
 export async function listProducts(query: ListProductsQuery) {
   const names = await getCategories();
-  const filter: Filter<ProductDocument> = { status: "approved" };
+  const filter: Filter<ProductDocument> = { ...onSale };
 
   if (query.category) {
     const match = [...names].find(([, { slug }]) => slug === query.category);
@@ -72,7 +73,7 @@ export const listTrending = () => listHighlights(sorts["best-selling"]);
 async function listHighlights(sort: Sort) {
   const [found, names] = await Promise.all([
     products
-      .find({ status: "approved" })
+      .find(onSale)
       .sort(sort)
       .limit(HIGHLIGHT_COUNT)
       .toArray(),
@@ -83,7 +84,7 @@ async function listHighlights(sort: Sort) {
 
 export async function getShopProduct(id: ObjectId) {
   const [product, names] = await Promise.all([
-    products.findOne({ _id: id, status: "approved" }),
+    products.findOne({ _id: id, ...onSale }),
     getCategories(),
   ]);
   if (!product) throw new ApiError(404, "Product not found");

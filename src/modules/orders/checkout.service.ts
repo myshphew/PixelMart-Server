@@ -2,7 +2,8 @@ import { ObjectId } from "mongodb";
 import { orders, products } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { closeSession, createSession } from "../payments/gateway.js";
-import { failOrder } from "../payments/payment.service.js";
+import { failOrder, syncOrders } from "../payments/payment.service.js";
+import { onSale } from "../products/on-sale.js";
 import type { ProductDocument } from "../products/product.types.js";
 import { findSavedProducts, isSaved } from "../users/saved-products.service.js";
 import type { UserDocument } from "../users/user.types.js";
@@ -83,6 +84,7 @@ export async function startCheckout(
 
 /** The order behind a payment page, for the page buyers return to. */
 export async function getOrderBySession(buyerId: ObjectId, sessionId: string) {
+  await syncOrders({ buyerId, sessionId });
   const order = await orders.findOne({ buyerId, sessionId });
   if (!order) throw new ApiError(404, "Purchase not found");
   return toDetails(order);
@@ -90,7 +92,7 @@ export async function getOrderBySession(buyerId: ObjectId, sessionId: string) {
 
 async function loadProducts(ids: ObjectId[]) {
   const found = await products
-    .find({ _id: { $in: ids }, status: "approved" })
+    .find({ _id: { $in: ids }, ...onSale })
     .toArray();
   if (found.length !== ids.length) {
     throw new ApiError(409, "A product is no longer available", {
