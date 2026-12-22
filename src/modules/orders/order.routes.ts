@@ -1,10 +1,12 @@
 import { Router } from "express";
-import { verifyBuyer, verifyToken } from "../../middlewares/auth.js";
+import { verifyAdmin, verifyBuyer, verifyToken } from "../../middlewares/auth.js";
 import { limitPerMinute } from "../../middlewares/rateLimit.js";
 import {
   getBySession,
   getMyOrder,
   getMyOrders,
+  getOrderById,
+  getOrders,
   postCheckout,
   postDownload,
   postPreview,
@@ -22,3 +24,6 @@ orderRoutes.get("/by-session/:sessionId", getBySession);
 
 orderRoutes.post("/preview", verifyBuyer, postPreview);
 orderRoutes.post("/checkout", verifyBuyer, limitPerMinute(10), postCheckout);
+
+orderRoutes.get("/", verifyAdmin, getOrders);
+orderRoutes.get("/:id", verifyAdmin, getOrderById);

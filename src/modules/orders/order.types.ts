@@ -1,6 +1,7 @@
 import type { ObjectId } from "mongodb";
 
-export type PaymentStatus = "pending" | "paid" | "failed";
+export const PAYMENT_STATUSES = ["pending", "paid", "failed"] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export type OrderStatus = "pending" | "completed" | "cancelled";
 
 /**
