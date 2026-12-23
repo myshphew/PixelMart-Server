@@ -1,8 +1,9 @@
 /** A buyer's own reviews. The buyer's ID is part of every query. */
 import { MongoServerError, ObjectId, type ClientSession } from "mongodb";
-import { mongoClient, orders, products, reviews } from "../../config/db.js";
+import { orders, products, reviews } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
+import { inTransaction } from "../../utils/transaction.js";
 import type { ReviewDocument } from "./review.types.js";
 import type { NewReview, ReviewInput } from "./review.validation.js";
 
@@ -160,11 +161,6 @@ const toOwnReview = ({ _id, rating, comment }: ReviewDocument) => ({
   rating,
   comment,
 });
-
-export const inTransaction = <T>(run: (session: ClientSession) => Promise<T>) =>
-  mongoClient.withSession((session) =>
-    session.withTransaction(() => run(session)),
-  );
 
 /**
  * Saves the average and count on the product. Two reviews at the same moment

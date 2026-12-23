@@ -73,6 +73,9 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `GET /api/payments`, `/:id` | Admin | Confirmed payments (`search` by transaction ID), and what was checked for one |
 | `GET /api/sales/me` | Seller | Every product sold in a paid order, with the 10% commission |
 | `GET /api/earnings/me`, `/me/history` | Seller | Totals with the last 12 months, and every month with sales |
+| `GET /api/payouts/me`, `/me/balance` | Seller | Payouts received, and what is ready, on hold and paid out |
+| `GET /api/payouts/balances` | Admin | What each seller is owed (`status=ready` for those who can be paid) |
+| `GET`, `POST /api/payouts` | Admin | Recorded payouts, and recording one that was sent by hand |
 | `POST /api/ai/recommend` | Anyone | Up to 6 products for a `need`, picked by Gemini. 10 a minute |
 | `GET /api/reviews/seller`, `/seller/products` | Seller | Reviews of own products (`productId`, `rating`), and which products have any |
 | `GET /api/reviews` | Admin | Every review (`status`, `rating`) |
@@ -95,6 +98,12 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `GET /api/stats/buyer` | Buyer | Totals, recent purchases and recent downloads for the buyer overview |
 
 The only active admin can't be demoted or blocked.
+
+## Payouts
+
+An admin sends the money outside PixelMart, then records it with the transfer's
+reference. The server never moves money. Earnings can be paid out 14 days after
+the sale, when buyers can no longer ask for a refund.
 
 ## AI finder
 
