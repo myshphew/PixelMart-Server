@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env.js";
+import { connectDb } from "./middlewares/connectDb.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import { aiRoutes } from "./modules/ai/ai.routes.js";
 import { cartRoutes } from "./modules/cart/cart.routes.js";
@@ -28,6 +29,7 @@ app.set("trust proxy", 1);
 
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL }));
+app.use("/api", connectDb);
 app.use(paymentWebhook);
 app.use(express.json());
 

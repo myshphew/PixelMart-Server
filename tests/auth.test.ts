@@ -5,7 +5,10 @@ import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findOne = vi.hoisted(() => vi.fn());
-vi.mock("../src/config/db.js", () => ({ users: { findOne } }));
+vi.mock("../src/config/db.js", () => ({
+  users: { findOne },
+  mongoClient: { connect: async () => {} },
+}));
 
 const { app } = await import("../src/app.js");
 const { requireRole, verifyAdmin, verifyToken } = await import(
