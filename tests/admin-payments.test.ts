@@ -72,6 +72,21 @@ describe.skipIf(!testUri)("admin payments", () => {
     expect((await call(admin, "get", `/payments/${new ObjectId()}`)).status).toBe(404);
   });
 
+  it("adds up confirmed payments on the overview", async () => {
+    await addPayment("pi_old", 1);
+    const now = await addPayment("pi_now", 1);
+    await payments.updateOne({ _id: new ObjectId(now.id) }, { $set: { validatedAt: new Date() } });
+    await payments.updateOne({ transactionId: "pi_old" }, { $set: { validatedAt: new Date("2020-01-01") } });
+    const unpaid = { paymentStatus: "pending", paidAt: null } as const;
+    await addOrder(buyer, [await addProduct()], unpaid);
+
+    const { body } = await call(admin, "get", "/stats/admin");
+    expect(body).toMatchObject({ orders: 3, revenue: 6400 });
+    expect(body.monthlySales).toHaveLength(12);
+    expect(body.monthlySales.at(-1)).toMatchObject({ count: 1, revenue: 3200 });
+    expect(body.monthlySales[0]).toMatchObject({ count: 0, revenue: 0 });
+  });
+
   it("keeps everyone else out", async () => {
     const { id } = await addPayment("pi_1", 1);
     for (const user of [buyer, await addUser({ role: "seller" })]) {
