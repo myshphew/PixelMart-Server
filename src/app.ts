@@ -22,6 +22,10 @@ import { wishlistRoutes } from "./modules/wishlist/wishlist.routes.js";
 
 export const app = express();
 
+// Hosts put one proxy in front of the app. This makes req.ip the visitor's
+// address, so visitors don't share one rate limit.
+app.set("trust proxy", 1);
+
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL }));
 app.use(paymentWebhook);
@@ -49,3 +53,6 @@ app.use("/api/stats", statsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
+
+/** Vercel runs this file and serves its default export. Elsewhere, server.ts does. */
+export default app;

@@ -1,5 +1,13 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "noEmit": false, "outDir": "dist", "rootDir": "src" },
+  "compilerOptions": {
+    // Node's own rules, so a build fails on imports that Node can't load.
+    // tsconfig.json is looser because Vercel can't compile with these.
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": false,
+    "outDir": "dist",
+    "rootDir": "src"
+  },
   "include": ["src"]
 }
