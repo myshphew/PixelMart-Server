@@ -6,6 +6,9 @@ the catalogue, checkout, private downloads, reviews, seller tools and administra
 Built with Express, TypeScript and MongoDB. The web app lives in
 [PixelMart-Client](https://github.com/myshphew/PixelMart-Client).
 
+**Live API:** https://pixelmart-backend-myshphew.vercel.app<br>
+**Live site:** https://pixelmart-myshphew.vercel.app
+
 **[API reference](docs/api.md)** · [Architecture](#architecture) · [Getting started](#getting-started) · [Testing](#testing) · [Deployment](#deployment)
 
 ## What it does
