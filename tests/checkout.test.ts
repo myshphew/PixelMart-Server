@@ -210,9 +210,11 @@ describe.skipIf(!testUri)("checkout", () => {
       expect(await status()).toBe("pending");
       sessions.retrieve.mockRejectedValue(new Error("down"));
       expect(await status()).toBe("pending");
+      expect(await payments.countDocuments()).toBe(0);
+      sessions.retrieve.mockReset();
       await answer("expired", { payment_status: "unpaid" });
       expect(await status()).toBe("failed");
-      expect(await payments.countDocuments()).toBe(0);
+      expect(await payments.countDocuments({ status: "failed" })).toBe(1);
       log.mockRestore();
     });
   });
@@ -232,11 +234,16 @@ describe.skipIf(!testUri)("checkout", () => {
 
   it("cancels the order when the payment page expires", async () => {
     await checkout([product]);
+    // Stripe can send an event more than once.
+    await send(await event("expired"));
     await send(await event("expired"));
     expect(await orders.findOne({})).toMatchObject({
       paymentStatus: "failed",
       orderStatus: "cancelled",
     });
+    expect(await payments.find().toArray()).toMatchObject([
+      { status: "failed", transactionId: "cs_test_1", amount: product.finalPrice },
+    ]);
   });
 
   it("closes an earlier payment page for the same product", async () => {
