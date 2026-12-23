@@ -23,3 +23,10 @@ export const pageFields = {
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
 };
+
+/** Why something was rejected or removed. The other person sees it. */
+export const reasonSchema = z
+  .string("Give a reason.")
+  .trim()
+  .min(1, "Give a reason.")
+  .max(500, "Use 500 characters or fewer.");

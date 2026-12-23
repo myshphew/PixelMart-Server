@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import { getUser } from "../../middlewares/auth.js";
 import { parse } from "../../utils/validation.js";
+import { getAdminOrder, listAdminOrders } from "./admin-order.service.js";
 import {
   getOrderBySession,
   previewOrder,
@@ -9,6 +10,7 @@ import {
 import { downloadItem, getOrder, listOrders } from "./order.service.js";
 import {
   checkoutBody,
+  listAdminOrdersQuery,
   listOrdersQuery,
   orderItemParams,
   orderParams,
@@ -49,4 +51,15 @@ export const postCheckout: RequestHandler = async (req, res) => {
 export const getBySession: RequestHandler = async (req, res) => {
   const { sessionId } = parse(sessionParams, req.params);
   res.json(await getOrderBySession(getUser(req)._id, sessionId));
+};
+
+/** GET /api/orders (admin) */
+export const getOrders: RequestHandler = async (req, res) => {
+  res.json(await listAdminOrders(parse(listAdminOrdersQuery, req.query)));
+};
+
+/** GET /api/orders/:id (admin) */
+export const getOrderById: RequestHandler = async (req, res) => {
+  const { id } = parse(orderParams, req.params);
+  res.json(await getAdminOrder(id));
 };

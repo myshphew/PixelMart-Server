@@ -1,8 +1,16 @@
 import { z } from "zod";
 import { idSchema, pageFields } from "../../utils/validation.js";
+import { PAYMENT_STATUSES } from "./order.types.js";
 
 export const listOrdersQuery = z.object(pageFields);
 export type ListOrdersQuery = z.infer<typeof listOrdersQuery>;
+
+export const listAdminOrdersQuery = z.object({
+  ...pageFields,
+  search: z.string().trim().max(100).default(""),
+  status: z.enum(PAYMENT_STATUSES).optional(),
+});
+export type ListAdminOrdersQuery = z.infer<typeof listAdminOrdersQuery>;
 
 /** No product means the whole cart. */
 export const previewBody = z.object({ productId: idSchema.optional() });

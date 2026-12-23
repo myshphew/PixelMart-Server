@@ -69,9 +69,13 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `GET /api/orders/by-session/:sessionId` | Signed in | Own order, by its payment page |
 | `POST /api/payments/webhook` | Stripe | Signed events that mark orders paid or failed |
 | `GET /api/orders/me`, `/me/:id` | Signed in | Own purchases |
+| `GET /api/orders`, `/:id` | Admin | Every order (`search` by order ID or buyer email, `status`), and one with its split |
+| `GET /api/payments`, `/:id` | Admin | Confirmed payments (`search` by transaction ID), and what was checked for one |
 | `GET /api/sales/me` | Seller | Every product sold in a paid order, with the 10% commission |
 | `GET /api/earnings/me`, `/me/history` | Seller | Totals with the last 12 months, and every month with sales |
 | `GET /api/reviews/seller`, `/seller/products` | Seller | Reviews of own products (`productId`, `rating`), and which products have any |
+| `GET /api/reviews` | Admin | Every review (`status`, `rating`) |
+| `DELETE /api/reviews/:id/moderate` | Admin | Hides a review, with a `reason` its writer sees |
 | `POST /api/orders/me/:id/items/:productId/download` | Signed in | A download link that works for 60 seconds |
 | `GET /api/reviews/eligible`, `/me` | Buyer | Products to review, and own reviews |
 | `POST /api/reviews` | Buyer | Review a product they bought, once |

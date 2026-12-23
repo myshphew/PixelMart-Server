@@ -161,7 +161,7 @@ const toOwnReview = ({ _id, rating, comment }: ReviewDocument) => ({
   comment,
 });
 
-const inTransaction = <T>(run: (session: ClientSession) => Promise<T>) =>
+export const inTransaction = <T>(run: (session: ClientSession) => Promise<T>) =>
   mongoClient.withSession((session) =>
     session.withTransaction(() => run(session)),
   );
@@ -170,7 +170,7 @@ const inTransaction = <T>(run: (session: ClientSession) => Promise<T>) =>
  * Saves the average and count on the product. Two reviews at the same moment
  * both write to the product, so MongoDB runs the second one again.
  */
-async function updateRating(productId: ObjectId, session: ClientSession) {
+export async function updateRating(productId: ObjectId, session: ClientSession) {
   const [totals] = await reviews
     .aggregate<{ average: number; count: number }>(
       [
