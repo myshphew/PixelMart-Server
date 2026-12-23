@@ -56,6 +56,7 @@ describe.skipIf(!testUri)("roles", () => {
     for (const user of [buyer, seller]) {
       const results = await Promise.all([
         call(user, "get", "/users"),
+        call(user, "get", `/users/${admin._id}`),
         call(user, "patch", `/users/${user._id}/role`, { role: "admin" }),
         call(user, "patch", `/users/${admin._id}/status`, {
           status: "blocked",
@@ -65,7 +66,7 @@ describe.skipIf(!testUri)("roles", () => {
           status: "approved",
         }),
       ]);
-      expect(results.map((res) => res.status)).toEqual(Array(5).fill(403));
+      expect(results.map((res) => res.status)).toEqual(Array(6).fill(403));
     }
     expect((await load(buyer))?.role).toBe("buyer");
   });
@@ -232,6 +233,22 @@ describe.skipIf(!testUri)("roles", () => {
     ]).then((results) => results.map((res) => res.status));
     expect(statuses).toContain(200);
     expect(await users.countDocuments({ role: "admin" })).toBe(1);
+  });
+
+  it("shows an admin one user's details", async () => {
+    const seller = await addUser({ role: "seller", phone: "+1 202 555 0100", bio: "Fonts." });
+    const { body } = await call(admin, "get", `/users/${seller._id}`);
+    expect(body).toMatchObject({
+      email: seller.email,
+      phone: "+1 202 555 0100",
+      bio: "Fonts.",
+      applicationStatus: null,
+      purchases: 0,
+      reviews: 0,
+      products: 0,
+    });
+    expect(body).not.toHaveProperty("cart");
+    expect((await call(admin, "get", "/users/0123456789abcdef01234567")).status).toBe(404);
   });
 
   it("searches, filters and pages through users without private fields", async () => {

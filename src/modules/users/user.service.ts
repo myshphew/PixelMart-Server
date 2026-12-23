@@ -1,5 +1,5 @@
 import type { ClientSession, Filter, ObjectId } from "mongodb";
-import { mongoClient, products, sessions, users } from "../../config/db.js";
+import { mongoClient, orders, products, reviews, sessions, users } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { escapeRegex } from "../../utils/escapeRegex.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
@@ -91,6 +91,24 @@ export async function listUsers(query: ListUsersQuery) {
   return toPage(items.map(toRow), total, query);
 }
 
+/** Everything the admin's "View details" shows about one person. */
+export async function getUserDetails(id: ObjectId) {
+  const user = await findUser(id);
+  const [purchases, reviewCount, productCount] = await Promise.all([
+    orders.countDocuments({ buyerId: id, paymentStatus: "paid" }),
+    reviews.countDocuments({ buyerId: id, removedAt: null }),
+    products.countDocuments({ sellerId: id }),
+  ]);
+  return {
+    ...toProfile(user),
+    createdAt: user.createdAt,
+    applicationStatus: user.sellerApplication?.status ?? null,
+    purchases,
+    reviews: reviewCount,
+    products: productCount,
+  };
+}
+
 export function changeRole(id: ObjectId, role: Role) {
   return mongoClient.withSession((session) =>
     session.withTransaction(async () => {
@@ -134,7 +152,7 @@ export function changeStatus(id: ObjectId, status: Status) {
 const updateShop = ({ _id, role, status }: UserDocument, session: ClientSession) =>
   setSellerActive(_id, role === "seller" && status === "active", session);
 
-async function findUser(id: ObjectId, session: ClientSession) {
+async function findUser(id: ObjectId, session?: ClientSession) {
   const user = await users.findOne({ _id: id }, { session });
   if (!user) throw new ApiError(404, "User not found");
   return user;
