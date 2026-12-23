@@ -5,6 +5,7 @@ import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import { aiRoutes } from "./modules/ai/ai.routes.js";
 import { cartRoutes } from "./modules/cart/cart.routes.js";
+import { categoryRoutes } from "./modules/categories/category.routes.js";
 import { earningsRoutes } from "./modules/earnings/earnings.routes.js";
 import { orderRoutes } from "./modules/orders/order.routes.js";
 import { paymentRoutes } from "./modules/payments/payment.routes.js";
@@ -32,6 +33,7 @@ app.get("/", (_req, res) => {
 
 app.use("/api/users", userRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
+app.use("/api/categories", categoryRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/sellers", sellerRoutes);
 app.use("/api/reviews", reviewRoutes);

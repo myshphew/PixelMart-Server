@@ -2,6 +2,7 @@ import type { Filter, ObjectId, UpdateFilter } from "mongodb";
 import { users } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
+import { findCategoryId } from "../categories/category.service.js";
 import { setSellerActive } from "../products/on-sale.js";
 import type { SellerApplication, UserDocument } from "../users/user.types.js";
 import type {
@@ -14,6 +15,8 @@ export async function submitApplication(
   userId: ObjectId,
   input: ApplicationInput,
 ) {
+  await findCategoryId(input.category);
+
   const sellerApplication: SellerApplication = {
     storeName: input.storeName,
     storeDescription: input.storeDescription,
