@@ -209,8 +209,13 @@ npm run build
 npm start
 ```
 
-- **Run it as a long-lived process.** The check for unpaid orders runs on a timer, and
-  request limits are kept in memory.
+- **On Vercel**, import the repository and add the environment variables. `vercel.json`
+  runs it in Mumbai, so change that if your database is elsewhere. Vercel serves
+  `src/app.ts` and never runs `src/server.ts`, so:
+  - Run the server once elsewhere with the same database, which creates the indexes.
+  - The ten-minute payment check doesn't run. Stripe's webhook reports payments, and an
+    order is also checked when its buyer opens it.
+  - Request limits are counted per instance.
 - **Match the addresses.** `CLIENT_URL` must equal the web app's `BETTER_AUTH_URL`. It is
   used to verify tokens and is the only site browsers may call the API from.
 - **Add a Stripe webhook** for `<API address>/api/payments/webhook` with the events

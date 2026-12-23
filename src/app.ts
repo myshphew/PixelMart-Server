@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env.js";
+import { connectDb } from "./middlewares/connectDb.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import { aiRoutes } from "./modules/ai/ai.routes.js";
 import { cartRoutes } from "./modules/cart/cart.routes.js";
@@ -22,8 +23,13 @@ import { wishlistRoutes } from "./modules/wishlist/wishlist.routes.js";
 
 export const app = express();
 
+// Hosts put one proxy in front of the app. This makes req.ip the visitor's
+// address, so visitors don't share one rate limit.
+app.set("trust proxy", 1);
+
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL }));
+app.use("/api", connectDb);
 app.use(paymentWebhook);
 app.use(express.json());
 
@@ -49,3 +55,6 @@ app.use("/api/stats", statsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
+
+/** Vercel runs this file and serves its default export. Elsewhere, server.ts does. */
+export default app;
