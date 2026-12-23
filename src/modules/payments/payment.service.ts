@@ -25,7 +25,7 @@ export async function handlePaymentEvent(event: PaymentEvent) {
   }
 
   if (event.type === "expired") {
-    await failOrder(order._id);
+    await failOrder(order._id, event.eventId);
     return;
   }
 
@@ -85,10 +85,33 @@ export async function handlePaymentEvent(event: PaymentEvent) {
 }
 
 /** For orders whose payment page closed. Paid orders never change back. */
-export async function failOrder(orderId: ObjectId) {
-  await orders.updateOne(
-    { _id: orderId, paymentStatus: "pending" },
-    { $set: { paymentStatus: "failed", orderStatus: "cancelled" } },
+export async function failOrder(orderId: ObjectId, eventId: string | null = null) {
+  await mongoClient.withSession((session) =>
+    session.withTransaction(async () => {
+      const order = await orders.findOneAndUpdate(
+        { _id: orderId, paymentStatus: "pending" },
+        { $set: { paymentStatus: "failed", orderStatus: "cancelled" } },
+        { session },
+      );
+      // Without a payment page, nobody could try to pay.
+      if (!order?.sessionId) return;
+
+      await payments.insertOne(
+        {
+          _id: new ObjectId(),
+          orderId,
+          buyerId: order.buyerId,
+          gateway: order.gateway,
+          transactionId: order.sessionId,
+          amount: order.total,
+          currency: order.currency,
+          status: "failed",
+          validatedAt: new Date(),
+          details: { eventId, sessionId: order.sessionId },
+        },
+        { session },
+      );
+    }),
   );
 }
 

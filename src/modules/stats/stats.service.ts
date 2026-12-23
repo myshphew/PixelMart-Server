@@ -35,6 +35,7 @@ export async function getAdminStats() {
     orders.countDocuments(),
     payments
       .aggregate<{ _id: string; count: number; revenue: number }>([
+        { $match: { status: "paid" } },
         {
           $group: {
             _id: monthOf("$validatedAt"),

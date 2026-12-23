@@ -4,6 +4,7 @@ import { parse } from "../../utils/validation.js";
 import {
   changeRole,
   changeStatus,
+  getUserDetails,
   listUsers,
   toProfile,
   updateProfile,
@@ -30,6 +31,12 @@ export const patchMe: RequestHandler = async (req, res) => {
 /** GET /api/users (admin) */
 export const getUsers: RequestHandler = async (req, res) => {
   res.json(await listUsers(parse(listUsersQuery, req.query)));
+};
+
+/** GET /api/users/:id (admin) */
+export const getUserById: RequestHandler = async (req, res) => {
+  const { id } = parse(userParams, req.params);
+  res.json(await getUserDetails(id));
 };
 
 /** PATCH /api/users/:id/role (admin) */

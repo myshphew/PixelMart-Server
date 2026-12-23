@@ -1,4 +1,4 @@
-/** Confirmed payments, for admins. Read-only. */
+/** Paid and failed payments, for admins. Read-only. */
 import type { Filter, ObjectId } from "mongodb";
 import { orders, payments } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
@@ -10,6 +10,7 @@ import type { ListPaymentsQuery } from "./payment.validation.js";
 
 export async function listPayments(query: ListPaymentsQuery) {
   const filter: Filter<PaymentDocument> = {};
+  if (query.status) filter.status = query.status;
   if (query.search) {
     filter.transactionId = { $regex: escapeRegex(query.search), $options: "i" };
   }

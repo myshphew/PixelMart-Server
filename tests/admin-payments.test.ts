@@ -58,6 +58,16 @@ describe.skipIf(!testUri)("admin payments", () => {
     expect((await get("?search=.*")).total).toBe(0);
   });
 
+  it("filters by status, and leaves failed payments out of the revenue", async () => {
+    await addPayment("pi_paid", 1);
+    const failed = await addPayment("cs_failed", 2);
+    await payments.updateOne({ _id: new ObjectId(failed.id) }, { $set: { status: "failed" } });
+    expect((await get("?status=failed")).items).toMatchObject([{ id: failed.id, status: "failed" }]);
+    expect((await get("?status=paid")).items).toMatchObject([{ transactionId: "pi_paid" }]);
+    expect((await call(admin, "get", "/payments?status=nope")).status).toBe(400);
+    expect((await call(admin, "get", "/stats/admin")).body.revenue).toBe(3200);
+  });
+
   it("shows what was checked", async () => {
     const { id, orderId } = await addPayment("pi_1", 1, null);
     expect(await get(`/${id}`)).toMatchObject({

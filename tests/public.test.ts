@@ -91,6 +91,10 @@ describe.skipIf(!testUri)("public routes", () => {
     expect(await names("search=SERIF dear")).toEqual(["Dear serif"]);
     expect(await names("search=rain")).toEqual(["Weather set"]);
     expect(await names("search=.*")).toEqual([]);
+    // Category names, alone and with other words.
+    expect(await names("search=icon")).toEqual(["Weather set"]);
+    expect((await names("search=fonts")).sort()).toEqual(["Cheap serif", "Dear serif"]);
+    expect(await names("search=cheap font")).toEqual(["Cheap serif"]);
     // Parts of words, characters that mean something, and words we don't have.
     expect(await names("search=weath")).toEqual(["Weather set"]);
     expect(await names('search="dear"')).toEqual(["Dear serif"]);

@@ -3,9 +3,8 @@ import type { Filter, ObjectId } from "mongodb";
 import { products, reviews } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
-import { inTransaction } from "../../utils/transaction.js";
 import { findBuyers } from "../users/buyers.js";
-import { updateRating } from "./my-review.service.js";
+import { inTransaction, updateRating } from "./my-review.service.js";
 import type { ReviewDocument } from "./review.types.js";
 import type { AdminReviewsQuery } from "./review.validation.js";
 
