@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserDocument } from "../src/modules/users/user.types.js";
 import { addUser, call } from "./asUser.js";
 import { addOrder } from "./addOrder.js";
-import { addProduct, fonts } from "./addProduct.js";
+import { addProduct, fonts, icons } from "./addProduct.js";
 import { app } from "../src/app.js";
 import request from "supertest";
 import {
@@ -39,7 +39,8 @@ describe.skipIf(!testUri)("roles", () => {
 
   beforeEach(async () => {
     await users.deleteMany({});
-    await sessions.deleteMany({});
+    await Promise.all([sessions, categories].map((c) => c.deleteMany({})));
+    await categories.insertOne(icons);
     admin = await addUser({ role: "admin" });
     buyer = await addUser({ name: "Buyer (one)" });
   });
@@ -113,7 +114,7 @@ describe.skipIf(!testUri)("roles", () => {
   it("explains which form fields are wrong", async () => {
     const res = await apply({
       storeName: "",
-      category: "cars",
+      category: "",
       portfolioUrl: "javascript:alert(1)",
       phone: "abc",
       acceptTerms: false,
@@ -122,6 +123,10 @@ describe.skipIf(!testUri)("roles", () => {
     expect(Object.keys(res.body.fields).sort()).toEqual(
       ["acceptTerms", "category", "phone", "portfolioUrl", "storeName"],
     );
+    const unknown = await apply({ category: "cars" });
+    expect(unknown.status).toBe(400);
+    expect(unknown.body.fields).toEqual({ category: "Choose a category." });
+    expect((await load(buyer))?.sellerApplication).toBeUndefined();
   });
 
   it("changes roles, but not past a pending application", async () => {
@@ -153,7 +158,7 @@ describe.skipIf(!testUri)("roles", () => {
 
     beforeEach(async () => {
       await Promise.all([products, categories, orders].map((c) => c.deleteMany({})));
-      await categories.insertOne(fonts);
+      await categories.insertMany([fonts, icons]);
       seller = await addUser({ role: "seller" });
       const own = { sellerId: seller._id, status: "approved" as const };
       productId = (await addProduct(own))._id;

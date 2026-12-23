@@ -59,6 +59,13 @@ describe.skipIf(!testUri)("public routes", () => {
     expect(res.body).toEqual({ products: 1, sellers: 1, buyers: 2 });
   });
 
+  it("lists the categories in use", async () => {
+    await categories.updateOne({ slug: "icons" }, { $set: { isActive: false } });
+    const res = await get("/categories");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([{ name: "Fonts", slug: "fonts" }]);
+  });
+
   it("only shows approved products, and never the file key", async () => {
     const shown = await addProduct({ status: "approved" });
     const hidden = await addProduct();

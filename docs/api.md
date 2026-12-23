@@ -77,6 +77,12 @@ recommendations for each IP address.
 | `GET /products/admin` | Admin | Every product. Filters: `search`, `status` |
 | `PATCH /products/:id/status` | Admin | Approve, archive, or reject with a `reason` |
 
+## Categories
+
+| Route | Access | Purpose |
+|---|---|---|
+| `GET /categories` | Anyone | The categories in use |
+
 ## Uploads
 
 | Route | Access | Purpose |

@@ -6,6 +6,7 @@ import { deleteFile } from "../../config/storage.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { escapeRegex } from "../../utils/escapeRegex.js";
 import { skipFor, toPage } from "../../utils/pagination.js";
+import { findCategoryId } from "../categories/category.service.js";
 import { readUpload } from "../uploads/product-file.js";
 import { getStoreName } from "../users/user.service.js";
 import type { UserDocument } from "../users/user.types.js";
@@ -209,14 +210,6 @@ async function findOwn(sellerId: ObjectId, id: ObjectId) {
   const product = await products.findOne({ _id: id, sellerId });
   if (!product) throw new ApiError(404, "Product not found");
   return product;
-}
-
-async function findCategoryId(slug: string) {
-  const category = await categories.findOne({ slug, isActive: true });
-  if (category) return category._id;
-  throw new ApiError(400, "Check the details and try again", {
-    fields: { category: "Choose a category." },
-  });
 }
 
 /** An uploaded file that no product uses yet. */

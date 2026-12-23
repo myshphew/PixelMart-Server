@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { idSchema, pageFields, reasonSchema } from "../../utils/validation.js";
-import { CATEGORY_SLUGS } from "../categories/categories.js";
 
 export const applicationBody = z.object({
   storeName: z
@@ -13,7 +12,10 @@ export const applicationBody = z.object({
     .trim()
     .min(20, "Use at least 20 characters.")
     .max(500, "Use 500 characters or fewer."),
-  category: z.enum(CATEGORY_SLUGS, "Choose a category."),
+  category: z
+    .string("Choose a category.")
+    .min(1, "Choose a category.")
+    .max(50, "Choose a category."),
   portfolioUrl: z
     .union(
       [z.literal(""), z.url({ protocol: /^https?$/ }).max(300)],
