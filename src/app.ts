@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
+import { aiRoutes } from "./modules/ai/ai.routes.js";
 import { cartRoutes } from "./modules/cart/cart.routes.js";
 import { earningsRoutes } from "./modules/earnings/earnings.routes.js";
 import { orderRoutes } from "./modules/orders/order.routes.js";
@@ -40,6 +41,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/sales", salesRoutes);
 app.use("/api/earnings", earningsRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/ai", aiRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/stats", statsRoutes);
 

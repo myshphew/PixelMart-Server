@@ -10,6 +10,11 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   CLIENT_URL: z.url().default("http://localhost:3000"),
   MONGODB_URI: z.string("is missing").min(1, "is missing"),
+  GEMINI_API_KEY: optional,
+  GEMINI_MODEL: optional.transform((name) => name ?? "gemini-3.5-flash-lite"),
+  GEMINI_BACKUP_MODEL: optional.transform(
+    (name) => name ?? "gemini-3.1-flash-lite",
+  ),
   STRIPE_SECRET_KEY: optional,
   STRIPE_WEBHOOK_SECRET: optional,
   SUPABASE_URL: optional,
