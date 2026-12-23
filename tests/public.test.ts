@@ -1,7 +1,8 @@
 import { ObjectId } from "mongodb";
 import request from "supertest";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.js";
+import { createIndexes } from "../src/config/indexes.js";
 import { addProduct, fonts, icons } from "./addProduct.js";
 import { addUser } from "./asUser.js";
 import {
@@ -31,6 +32,8 @@ const addReview = (productId: ObjectId, rating: number, buyerId = new ObjectId()
   });
 
 describe.skipIf(!testUri)("public routes", () => {
+  beforeAll(createIndexes);
+
   beforeEach(async () => {
     await Promise.all(
       [users, products, categories, reviews].map((c) => c.deleteMany({})),
@@ -88,6 +91,12 @@ describe.skipIf(!testUri)("public routes", () => {
     expect(await names("search=SERIF dear")).toEqual(["Dear serif"]);
     expect(await names("search=rain")).toEqual(["Weather set"]);
     expect(await names("search=.*")).toEqual([]);
+    // Parts of words, characters that mean something, and words we don't have.
+    expect(await names("search=weath")).toEqual(["Weather set"]);
+    expect(await names('search="dear"')).toEqual(["Dear serif"]);
+    expect(await names("search=-dear serif")).toEqual([]);
+    expect(await names("search=serif rain")).toEqual([]);
+    expect(await names("search=serif&fileType=otf")).toEqual(["Cheap serif"]);
     // A page past the end shows the last one.
     expect((await get("/products?page=99&limit=2")).body).toMatchObject({ page: 2, totalPages: 2 });
   });

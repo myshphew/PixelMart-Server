@@ -35,24 +35,19 @@ export async function listProducts(query: ListProductsQuery) {
       ...(query.maxPrice !== undefined && { $lte: query.maxPrice * 100 }),
     };
   }
-  // Every word has to appear somewhere, in any order.
   const words = query.search.split(/\s+/).filter(Boolean);
+  let total = 0;
   if (words.length > 0) {
-    filter.$and = words.map((word) => {
-      const match = { $regex: escapeRegex(word), $options: "i" };
-      return {
-        $or: [
-          { name: match },
-          { tags: match },
-          { software: match },
-          { sellerName: match },
-          { shortDescription: match },
-        ],
-      };
-    });
+    // Fast, but only finds whole words. Quotes make every word required.
+    const search = words.map((word) => `"${word.replaceAll('"', "")}"`).join(" ");
+    filter.$text = { $search: search };
+    total = await products.countDocuments(filter);
+    if (total === 0) {
+      delete filter.$text;
+      filter.$and = words.map(matchPart);
+    }
   }
-
-  const total = await products.countDocuments(filter);
+  total ||= await products.countDocuments(filter);
   const lastPage = Math.max(1, Math.ceil(total / query.limit));
   const page = { page: Math.min(query.page, lastPage), limit: query.limit };
   const found = await products
@@ -62,6 +57,20 @@ export async function listProducts(query: ListProductsQuery) {
     .limit(page.limit)
     .toArray();
   return toPage(found.map((product) => toSummary(product, names)), total, page);
+}
+
+/** Finds parts of words too, such as "templ". Slower: no index helps. */
+function matchPart(word: string): Filter<ProductDocument> {
+  const match = { $regex: escapeRegex(word), $options: "i" };
+  return {
+    $or: [
+      { name: match },
+      { tags: match },
+      { software: match },
+      { sellerName: match },
+      { shortDescription: match },
+    ],
+  };
 }
 
 /** The best rated products, then the best selling. */

@@ -36,4 +36,6 @@ export type UserDocument = {
   cart?: ObjectId[];
   /** See lockActiveAdmins. */
   adminLock?: number;
+  /** See recordPayout. */
+  payoutLock?: number;
 };

@@ -3,6 +3,7 @@ import { MongoClient } from "mongodb";
 import type { CategoryDocument } from "../src/modules/categories/categories.js";
 import type { OrderDocument } from "../src/modules/orders/order.types.js";
 import type { PaymentDocument } from "../src/modules/payments/payment.types.js";
+import type { PayoutDocument } from "../src/modules/payouts/payout.types.js";
 import type { ProductDocument } from "../src/modules/products/product.types.js";
 import type { ReviewDocument } from "../src/modules/reviews/review.types.js";
 import type { UserDocument } from "../src/modules/users/user.types.js";
@@ -22,6 +23,7 @@ export const categories = db.collection<CategoryDocument>("categories");
 export const products = db.collection<ProductDocument>("products");
 export const orders = db.collection<OrderDocument>("orders");
 export const payments = db.collection<PaymentDocument>("payments");
+export const payouts = db.collection<PayoutDocument>("payouts");
 export const reviews = db.collection<ReviewDocument>("reviews");
 
 export async function dropTestDb() {
