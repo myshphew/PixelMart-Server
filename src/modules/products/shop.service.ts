@@ -37,15 +37,17 @@ export async function listProducts(query: ListProductsQuery) {
   }
   const words = query.search.split(/\s+/).filter(Boolean);
   let total = 0;
-  if (words.length > 0) {
+  // A word such as "font" means the whole category, which text search can't see.
+  const hasCategory = words.some((word) => findCategoryIds(word, names).length > 0);
+  if (words.length > 0 && !hasCategory) {
     // Fast, but only finds whole words. Quotes make every word required.
     const search = words.map((word) => `"${word.replaceAll('"', "")}"`).join(" ");
     filter.$text = { $search: search };
     total = await products.countDocuments(filter);
-    if (total === 0) {
-      delete filter.$text;
-      filter.$and = words.map(matchPart);
-    }
+    if (total === 0) delete filter.$text;
+  }
+  if (words.length > 0 && total === 0) {
+    filter.$and = words.map((word) => matchPart(word, findCategoryIds(word, names)));
   }
   total ||= await products.countDocuments(filter);
   const lastPage = Math.max(1, Math.ceil(total / query.limit));
@@ -59,8 +61,18 @@ export async function listProducts(query: ListProductsQuery) {
   return toPage(found.map((product) => toSummary(product, names)), total, page);
 }
 
+/** Categories with a word that starts like this one: "font" finds "Fonts". */
+function findCategoryIds(word: string, names: Map<string, Category>) {
+  const start = word.toLowerCase();
+  return [...names]
+    .filter(([, { name }]) =>
+      name.toLowerCase().split(" ").some((part) => part.startsWith(start)),
+    )
+    .map(([id]) => new ObjectId(id));
+}
+
 /** Finds parts of words too, such as "templ". Slower: no index helps. */
-function matchPart(word: string): Filter<ProductDocument> {
+function matchPart(word: string, categoryIds: ObjectId[]): Filter<ProductDocument> {
   const match = { $regex: escapeRegex(word), $options: "i" };
   return {
     $or: [
@@ -69,6 +81,8 @@ function matchPart(word: string): Filter<ProductDocument> {
       { software: match },
       { sellerName: match },
       { shortDescription: match },
+      { description: match },
+      { categoryId: { $in: categoryIds } },
     ],
   };
 }
