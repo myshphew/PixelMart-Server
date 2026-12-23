@@ -1,4 +1,4 @@
-import { orders, payments, payouts, products, reviews } from "./db.js";
+import { orders, payments, products, reviews } from "./db.js";
 
 /** Runs at startup. Creating an index that already exists does nothing. */
 export async function createIndexes() {
@@ -28,8 +28,6 @@ export async function createIndexes() {
         weights: { name: 10, tags: 5, software: 5, sellerName: 3, shortDescription: 2 },
       },
     ),
-    payouts.createIndex({ sellerId: 1, reference: 1 }, { unique: true }),
-    payouts.createIndex({ paidAt: -1 }),
     // Stops a repeated webhook from saving a payment twice.
     payments.createIndex({ transactionId: 1 }, { unique: true }),
     // One review per product and buyer.
