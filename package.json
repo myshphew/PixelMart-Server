@@ -11,8 +11,7 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "make-admin": "tsx src/scripts/make-admin.ts",
-    "seed-categories": "tsx src/scripts/seed-categories.ts",
-    "seed-demo": "tsx src/scripts/seed-demo.ts"
+    "seed-categories": "tsx src/scripts/seed-categories.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

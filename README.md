@@ -54,7 +54,7 @@ src/
 ├── config/           Settings, database, indexes and outside services
 ├── middlewares/      Login, roles, request limits and errors
 ├── modules/          One folder per feature
-├── scripts/          First admin, categories and demo data
+├── scripts/          First admin and categories
 └── utils/            Validation, paging and shared helpers
 ```
 
@@ -184,10 +184,10 @@ Then pay with card `4242 4242 4242 4242`, any future date and any CVC.
 | `npm run typecheck` | Checks types |
 | `npm test` | Runs the tests |
 | `npm run seed-categories` | Adds missing categories. Safe to repeat |
-| `npm run seed-demo` | Adds sample sellers and products. Add `-- --remove` to delete them |
 | `npm run make-admin -- <email>` | Makes an existing account an admin |
 
-Keep `seed-demo` away from a live site.
+A new database has no products. Sellers add them on the website, and an admin approves
+them.
 
 ## Testing
 
