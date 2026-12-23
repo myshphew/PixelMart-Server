@@ -91,6 +91,7 @@ Everyone who registers is a buyer. Nobody can choose their own role.
 | `GET /api/stats/public` | Anyone | Totals for the About page: approved products, active sellers and buyers |
 | `GET /api/stats/admin` | Admin | Counts and charts for the admin overview |
 | `GET /api/stats/seller` | Seller | Totals, monthly charts and best sellers for the seller overview |
+| `GET /api/stats/buyer` | Buyer | Totals, recent purchases and recent downloads for the buyer overview |
 
 The only active admin can't be demoted or blocked.
 
