@@ -137,6 +137,7 @@ describe.skipIf(!testUri)("checkout", () => {
 
   it("marks the order paid once, however often Stripe says so", async () => {
     await call(buyer, "post", "/cart", { productId: product._id });
+    await call(buyer, "put", `/wishlist/${product._id}`);
     await checkout([product]);
     const path = "/orders/by-session/cs_test_1";
     expect((await call(buyer, "get", path)).body.paymentStatus).toBe("pending");
@@ -154,7 +155,10 @@ describe.skipIf(!testUri)("checkout", () => {
     expect((await call(await addUser(), "get", path)).status).toBe(404);
     expect(await payments.countDocuments()).toBe(1);
     expect((await products.findOne({ _id: product._id }))?.totalSales).toBe(1);
-    expect((await users.findOne({ _id: buyer._id }))?.cart).toEqual([]);
+    expect(await users.findOne({ _id: buyer._id })).toMatchObject({
+      cart: [],
+      wishlist: [],
+    });
 
     // An "expired" event that arrives late changes nothing.
     await send(await event("expired"));
