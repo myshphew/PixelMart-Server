@@ -52,6 +52,7 @@ describe.skipIf(!testUri)("buyer overview", () => {
     });
     // Unpaid ones are listed, so the buyer sees what happened to them.
     expect(body.recentOrders).toHaveLength(2);
+    expect(body.recentOrders[1].thumbnail).toBe(a!.thumbnail);
   });
 
   it("lists each downloaded product once, latest first", async () => {
@@ -74,6 +75,7 @@ describe.skipIf(!testUri)("buyer overview", () => {
         orderId: order._id.toHexString(),
         productId: a!._id.toHexString(),
         name: "A",
+        thumbnail: a!.thumbnail,
         downloadedAt: "2026-03-01T00:00:00.000Z",
       },
       expect.objectContaining({ name: "B" }),

@@ -58,6 +58,7 @@ async function findRecentDownloads(paid: object) {
     orderId: _id.toHexString(),
     productId: item.productId.toHexString(),
     name: item.name,
+    thumbnail: item.thumbnail,
     downloadedAt,
   }));
 }
