@@ -14,7 +14,7 @@ export async function getBuyerStats(buyerId: ObjectId) {
   });
   const paid = { buyerId, paymentStatus: "paid" } as const;
 
-  const [[totals], bought, reviewCount, recentDownloads] = await Promise.all([
+  const [[totals], bought, toDownload, reviewCount, recentDownloads] = await Promise.all([
     orders
       .aggregate<{ count: number; spent: number }>([
         { $match: paid },
@@ -22,6 +22,7 @@ export async function getBuyerStats(buyerId: ObjectId) {
       ])
       .toArray(),
     orders.distinct("items.productId", paid),
+    countNotDownloaded(paid),
     reviews.countDocuments({ buyerId }),
     findRecentDownloads(paid),
   ]);
@@ -30,10 +31,30 @@ export async function getBuyerStats(buyerId: ObjectId) {
     purchases: totals?.count ?? 0,
     spent: totals?.spent ?? 0,
     products: bought.length,
+    toDownload,
     reviews: reviewCount,
     recentOrders,
     recentDownloads,
   };
+}
+
+/** Products they paid for and haven't downloaded from any of their orders. */
+async function countNotDownloaded(paid: object) {
+  const [found] = await orders
+    .aggregate<{ count: number }>([
+      { $match: paid },
+      { $unwind: "$items" },
+      {
+        $group: {
+          _id: "$items.productId",
+          downloads: { $sum: { $size: "$items.downloads" } },
+        },
+      },
+      { $match: { downloads: 0 } },
+      { $count: "count" },
+    ])
+    .toArray();
+  return found?.count ?? 0;
 }
 
 /** Each product once, by its latest download. */
@@ -58,6 +79,7 @@ async function findRecentDownloads(paid: object) {
     orderId: _id.toHexString(),
     productId: item.productId.toHexString(),
     name: item.name,
+    thumbnail: item.thumbnail,
     downloadedAt,
   }));
 }

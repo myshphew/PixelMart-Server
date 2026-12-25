@@ -77,7 +77,7 @@ export async function handlePaymentEvent(event: PaymentEvent) {
       );
       await users.updateOne(
         { _id: order.buyerId },
-        { $pullAll: { cart: productIds } },
+        { $pullAll: { cart: productIds, wishlist: productIds } },
         { session },
       );
     }),

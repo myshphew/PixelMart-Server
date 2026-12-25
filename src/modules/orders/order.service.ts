@@ -25,6 +25,7 @@ export async function listOrders(buyerId: ObjectId, query: ListOrdersQuery) {
     found.map((order) => ({
       id: order._id.toHexString(),
       productNames: order.items.map(({ name }) => name),
+      thumbnail: order.items[0]?.thumbnail,
       total: order.total,
       paymentStatus: order.paymentStatus,
       orderStatus: order.orderStatus,

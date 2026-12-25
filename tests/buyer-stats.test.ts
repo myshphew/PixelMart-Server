@@ -24,6 +24,7 @@ describe.skipIf(!testUri)("buyer overview", () => {
       purchases: 0,
       spent: 0,
       products: 0,
+      toDownload: 0,
       reviews: 0,
       recentOrders: [],
       recentDownloads: [],
@@ -48,10 +49,12 @@ describe.skipIf(!testUri)("buyer overview", () => {
       purchases: 1,
       spent: first.total,
       products: 2,
+      toDownload: 2,
       reviews: 1,
     });
     // Unpaid ones are listed, so the buyer sees what happened to them.
     expect(body.recentOrders).toHaveLength(2);
+    expect(body.recentOrders[1].thumbnail).toBe(a!.thumbnail);
   });
 
   it("lists each downloaded product once, latest first", async () => {
@@ -68,12 +71,14 @@ describe.skipIf(!testUri)("buyer overview", () => {
         },
       },
     );
-    const { recentDownloads } = await stats();
+    const { recentDownloads, toDownload } = await stats();
+    expect(toDownload).toBe(1);
     expect(recentDownloads).toEqual([
       {
         orderId: order._id.toHexString(),
         productId: a!._id.toHexString(),
         name: "A",
+        thumbnail: a!.thumbnail,
         downloadedAt: "2026-03-01T00:00:00.000Z",
       },
       expect.objectContaining({ name: "B" }),
